@@ -1,0 +1,17 @@
+{
+  "name": "repoz",
+  "plugins": [
+    {
+      "name": "repoz-tableau-powerbi",
+      "source": {
+        "source": "local",
+        "path": "./repoz-tableau-powerbi"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

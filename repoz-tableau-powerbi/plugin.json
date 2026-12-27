@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "repoz-tableau-powerbi",
+  "version": "0.8.1",
+  "description": "Migrate Tableau workbooks (.twb, .twbx) and data sources to Power BI projects (PBIP) with Repoz's parsers, builders and checks. Every calculation is proven against the workbook's own Tableau formula on test rows; a validation report says what was proven and what needs a person. Also migrates Alteryx workflows to Microsoft Fabric and PowerCenter exports to Databricks.",
+  "author": {
+    "name": "Repoz.AI",
+    "url": "https://repoz.ai"
+  },
+  "homepage": "https://repoz.ai",
+  "keywords": [
+    "tableau",
+    "power-bi",
+    "migration",
+    "dax",
+    "pbip",
+    "tmdl",
+    "pbir",
+    "alteryx",
+    "fabric",
+    "informatica",
+    "powercenter",
+    "databricks",
+    "etl"
+  ],
+  "extensions": {
+    "com.openai": {
+      "hooks": "./com.openai/hooks/hooks.json"
+    }
+  }
+}

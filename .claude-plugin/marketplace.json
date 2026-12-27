@@ -1,0 +1,15 @@
+{
+  "name": "repoz",
+  "description": "Repoz Migrate: migration toolkits for coding assistants, from Repoz.AI",
+  "owner": { "name": "Repoz.AI", "url": "https://repoz.ai" },
+  "plugins": [
+    {
+      "name": "repoz-tableau-powerbi",
+      "source": "./repoz-tableau-powerbi",
+      "description": "Migrate Tableau workbooks to Power BI projects with Repoz's parsers, builders and checks; every calculation proven against the Tableau formula on test rows.",
+      "version": "0.8.1",
+      "category": "migration",
+      "tags": ["tableau", "power-bi", "migration", "dax", "pbip"]
+    }
+  ]
+}
