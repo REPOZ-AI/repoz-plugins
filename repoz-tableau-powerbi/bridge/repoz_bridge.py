@@ -42,7 +42,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.8.2"
+VERSION = "0.9.0"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import repoz_datacheck  # noqa: E402  (beside this file in the plugin)
@@ -60,6 +60,26 @@ ETL_SECRETS = [
     re.compile(r"(?im)^(\s*\$*\w*(?:passw|pwd)\w*\s*=).*$"),
 ]
 MAX_BYTES = 50 * 1024 * 1024
+# A plugin is for one migration: the connector is started with its name and takes only that migration's files.
+SCOPES = {
+    "tableau-powerbi": {"files": set(TABLEAU), "label": "Tableau to Power BI", "skill": "repoz-tableau-to-powerbi",
+                        "upload": "Send a Tableau workbook (.twb, .twbx) or data source (.tds, .tdsx) from this machine to Repoz "
+                                  "and get its artifact id for repoz_tableau_inspect. Only the XML is sent: data extracts and "
+                                  "images stay here, and stored credentials are removed. A path may be relative to the project "
+                                  "folder."},
+    "alteryx-fabric": {"files": {".yxmd", ".yxwz", ".yxzp", ".zip"}, "label": "Alteryx to Microsoft Fabric",
+                       "skill": "repoz-alteryx-to-fabric",
+                       "upload": "Send an Alteryx workflow (.yxmd, .yxzp, or a .zip of them) from this machine to Repoz and get its "
+                                 "artifact id for repoz_etl_migrate. Only the workflow XML is sent: data files stay here, and "
+                                 "stored credentials are removed. A path may be relative to the project folder."},
+    "informatica-databricks": {"files": {".xml", ".zip"}, "label": "Informatica PowerCenter to Databricks",
+                               "skill": "repoz-informatica-to-databricks",
+                               "upload": "Send a PowerCenter repository export (.xml, or a .zip of them) from this machine to Repoz "
+                                         "and get its artifact id for repoz_etl_migrate. Only the XML and parameter files are sent: "
+                                         "data files stay here, and stored credentials are removed. A path may be relative to the "
+                                         "project folder."},
+}
+SCOPE = ""                      # set by the connector; "" takes every kind of file
 
 
 def repoz_home() -> Path:
@@ -266,6 +286,8 @@ def _upload_etl(p: Path) -> dict[str, Any]:
         name, data, removed, kind = etl_metadata_only(p)
     except (zipfile.BadZipFile, ValueError, OSError) as exc:
         return {"ok": False, "summary": f"Could not read {p.name}: {exc}"}
+    if SCOPE and kind != SCOPE:
+        return _other_migration(p)
     if len(data) > MAX_BYTES:
         return {"ok": False, "summary": f"{p.name} is larger than {MAX_BYTES // 1048576} MB of XML."}
     try:
@@ -299,6 +321,11 @@ def _engine(*args: str) -> dict[str, Any]:
                                         "Python?)."}
 
 
+def _other_migration(p: Path) -> dict[str, Any]:
+    return {"ok": False, "summary": f"This plugin is for {SCOPES[SCOPE]['label']} ({', '.join(sorted(SCOPES[SCOPE]['files']))}); "
+                                    f"{p.name} was not sent. Other migrations have their own Repoz plugins."}
+
+
 def repoz_upload(path: str) -> dict[str, Any]:
     p = _resolve(path)
     etl = p.suffix.lower() in ETL_SINGLE | ETL_ZIPS
@@ -306,6 +333,8 @@ def repoz_upload(path: str) -> dict[str, Any]:
         return {"ok": False, "summary": f"Only Tableau workbooks and data sources ({', '.join(TABLEAU)}), Alteryx "
                                         "workflows (.yxmd, .yxzp), PowerCenter exports (.xml) or a .zip of them can be "
                                         f"sent to Repoz; {p.name} was not sent."}
+    if SCOPE and p.suffix.lower() not in SCOPES[SCOPE]["files"]:
+        return _other_migration(p)
     if not p.is_file():
         return {"ok": False, "summary": f"No file at {p}."}
     if etl:

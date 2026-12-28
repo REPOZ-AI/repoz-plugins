@@ -3,7 +3,9 @@
     "repoz": {
       "command": "python3",
       "args": [
-        "${PLUGIN_ROOT}/bridge/repoz_connect.py"
+        "${PLUGIN_ROOT}/bridge/repoz_connect.py",
+        "--only",
+        "tableau-powerbi"
       ]
     }
   }

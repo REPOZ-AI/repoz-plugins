@@ -1,0 +1,29 @@
+{
+  "repoz-guard": {
+    "enabled": true,
+    "PreToolUse": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "python3 hooks/repoz_guard.py pre --host antigravity"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "timeout": 10,
+            "command": "python3 hooks/repoz_guard.py post --host antigravity"
+          }
+        ]
+      }
+    ]
+  }
+}

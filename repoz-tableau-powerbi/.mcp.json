@@ -4,7 +4,9 @@
       "type": "stdio",
       "command": "python3",
       "args": [
-        "${CLAUDE_PLUGIN_ROOT}/bridge/repoz_connect.py"
+        "${CLAUDE_PLUGIN_ROOT}/bridge/repoz_connect.py",
+        "--only",
+        "tableau-powerbi"
       ],
       "env": {
         "REPOZ_TOOLS_URL": "${REPOZ_TOOLS_URL:-}",

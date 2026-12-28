@@ -1,4 +1,4 @@
-# Repoz Migrate: Tableau to Power BI
+# Repoz: Tableau to Power BI
 
 Set-up and first steps are in the [main README](../README.md).
 

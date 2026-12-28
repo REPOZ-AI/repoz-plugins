@@ -15,7 +15,7 @@ through its states and runs the checks itself. **You never mark work done**: you
 2. `repoz_item_claim(item)`. Read the briefing to the user: where to start (a session to continue, or a source to
    inspect), the contracts in force, the project's guidance and approved checks. The claim lasts 30 minutes:
    `repoz_item_renew(item)` during long work; `repoz_item_release(item, reason)` hands it back.
-3. Do the work with the Repoz migration tools (skill `repoz-migrate`) in the session the briefing names, through
+3. Do the work with the Repoz migration tools (skill `repoz-tableau-to-powerbi`) in the session the briefing names, through
    `repoz_validate`, then have it tested (`repoz_test`). Before translating a Tableau formula, `repoz_mapping_lookup(project, formula)`: if the project has
    an answer, use it exactly. Keep shared tables as `repoz_contract_get` says; measures of your own are fine.
 4. `repoz_item_submit(item, session)`. The hub runs G1 (finished, opens), G2 (conforms to the contract, uses the

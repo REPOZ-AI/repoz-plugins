@@ -1,8 +1,8 @@
 {
   "name": "repoz-tableau-powerbi",
-  "displayName": "Repoz Migrate: Tableau to Power BI",
-  "version": "0.8.2",
-  "description": "Migrate Tableau workbooks (.twb, .twbx) and data sources to Power BI projects (PBIP) with Repoz's parsers, builders and checks. Every calculation is proven against the workbook's own Tableau formula on test rows; a validation report says what was proven and what needs a person. Also migrates Alteryx workflows to Microsoft Fabric and PowerCenter exports to Databricks.",
+  "displayName": "Repoz: Tableau to Power BI",
+  "version": "0.9.0",
+  "description": "Migrate Tableau workbooks (.twb, .twbx) and data sources to Power BI projects (PBIP) with Repoz's parsers, builders and checks. Every calculation is proven against the workbook's own Tableau formula on test rows; a validation report says what was proven and what needs a person.",
   "author": {
     "name": "Repoz.AI",
     "email": "contact@repoz.ai",
@@ -18,12 +18,7 @@
     "pbip",
     "tmdl",
     "pbir",
-    "alteryx",
-    "fabric",
-    "informatica",
-    "powercenter",
-    "databricks",
-    "etl"
+    "fabric"
   ],
   "agents": [
     "./com.anthropic.claude-code/agents/repoz-analyzer.md",

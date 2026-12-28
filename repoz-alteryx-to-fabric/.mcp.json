@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "repoz-alteryx": {
+      "type": "stdio",
+      "command": "python3",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/bridge/repoz_connect.py",
+        "--only",
+        "alteryx-fabric"
+      ],
+      "env": {
+        "REPOZ_TOOLS_URL": "${REPOZ_TOOLS_URL:-}",
+        "REPOZ_KNOWLEDGE_URL": "${REPOZ_KNOWLEDGE_URL:-}",
+        "REPOZ_API_KEY": "${REPOZ_API_KEY:-}",
+        "CLAUDE_PROJECT_DIR": "${CLAUDE_PROJECT_DIR}"
+      }
+    }
+  }
+}

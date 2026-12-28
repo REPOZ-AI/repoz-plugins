@@ -2,11 +2,11 @@
 
 # Repoz plugins
 
-Repoz Migrate moves Tableau workbooks to Power BI from inside your coding assistant: Claude Code, GitHub Copilot, Antigravity or Codex.
-It reads the workbook, shows you a plan, builds the Power BI project, checks every calculation against the original Tableau formula and
+Migrate with Repoz from inside your coding assistant: Claude Code, GitHub Copilot, Antigravity or Codex. There is one
+plugin per migration; the main one is **Tableau to Power BI**. It reads the workbook, shows you a plan, builds the Power BI project, checks every calculation against the original Tableau formula and
 tests the result before you get it.
 
-**Preview, version 0.8.2.** You need a Repoz address and key: contact@repoz.ai.
+**Preview, version 0.9.0.** You need a Repoz address and key: contact@repoz.ai.
 
 ## Set up
 
@@ -24,7 +24,8 @@ python3 repoz-plugins/repoz-tableau-powerbi/bridge/repoz_connect.py setup
 
 They are saved in `~/.repoz/` on your computer, readable only by you, and used by every assistant.
 
-**3. Install the plugin** in the assistant you use.
+**3. Install the plugin** in the assistant you use. These steps install Tableau to Power BI; for another migration, use its name from the
+[list below](#plugins).
 
 Claude Code:
 
@@ -70,6 +71,8 @@ agents, copy `repoz-tableau-powerbi/com.openai/agents/*.toml` to `~/.codex/agent
 
 | Plugin | What it does |
 |---|---|
-| [repoz-tableau-powerbi](repoz-tableau-powerbi/README.md) | Tableau to Power BI. Also Alteryx to Microsoft Fabric and PowerCenter to Databricks |
+| [repoz-tableau-powerbi](repoz-tableau-powerbi/README.md) | **Tableau to Power BI** |
+| [repoz-alteryx-to-fabric](repoz-alteryx-to-fabric/README.md) | Alteryx to Microsoft Fabric |
+| [repoz-informatica-to-databricks](repoz-informatica-to-databricks/README.md) | Informatica PowerCenter to Databricks |
 
 Help: contact@repoz.ai

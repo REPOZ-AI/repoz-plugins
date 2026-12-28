@@ -1,0 +1,14 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "repoz-informatica": {
+      "type": "stdio",
+      "command": "python3",
+      "args": [
+        "${PLUGIN_ROOT}/bridge/repoz_connect.py",
+        "--only",
+        "informatica-databricks"
+      ]
+    }
+  }
+}

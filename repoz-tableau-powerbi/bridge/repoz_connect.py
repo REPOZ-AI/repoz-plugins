@@ -2,6 +2,7 @@
 """Repoz connector: the one local MCP server (stdio) every coding assistant starts, whichever assistant it is.
 
     python3 repoz_connect.py            what the plugin runs
+    … --only <migration>                what each plugin adds: offer that migration's tools and take its files only
     python3 repoz_connect.py setup      a person's one-time set-up in their own terminal: address and key
 
 It offers one tool list made of two parts:
@@ -39,6 +40,15 @@ CALL_TIMEOUT = 3700             # an ETL run & compare may take an hour on the s
 LIST_TIMEOUT = 20
 RENAMED = {("hub", "repoz_status"): "repoz_hub_status"}
 WORKERS = 8
+ETL_LOCAL = {"repoz_upload", "repoz_download", "repoz_status"}
+
+
+def offered(name: str) -> bool:
+    """Whether this plugin's migration uses the tool (every tool, when no migration is named)."""
+    if not bridge.SCOPE:
+        return True
+    etl = name.startswith("repoz_etl_")
+    return not etl if bridge.SCOPE == "tableau-powerbi" else etl or name == "repoz_test" or name in ETL_LOCAL
 
 
 class RemoteError(Exception):
@@ -151,6 +161,8 @@ class Connector:
         self.remotes = [] if bridge._local() else [
             Remote("tools", bridge._tools_url() + "/mcp"), Remote("knowledge", bridge._knowledge_url() + "/mcp"),
             Remote("hub", bridge._tools_url() + "/hub/mcp")]
+        if bridge.SCOPE not in ("", "tableau-powerbi"):       # the knowledge and the hub are about Tableau
+            self.remotes = self.remotes[:1]
 
     def send(self, message: dict) -> None:
         with self._out:
@@ -174,7 +186,7 @@ class Connector:
         listed = []
         for t in tools:
             name = RENAMED.get((remote.label, t["name"]), t["name"])
-            if name in bridge.TOOLS:                          # a server can never replace a tool of this machine
+            if name in bridge.TOOLS or not offered(name):     # a server can never replace a tool of this machine
                 continue
             self.routes[name] = (remote, t["name"])
             listed.append({**t, "name": name})
@@ -194,9 +206,13 @@ class Connector:
     def tools(self) -> list[dict]:
         self.refresh()
         local = bridge.handle({"id": 0, "method": "tools/list"})["result"]["tools"]
+        local = [{**t, "description": bridge.SCOPES[bridge.SCOPE]["upload"]} if bridge.SCOPE and t["name"] == "repoz_upload" else t
+                 for t in local if offered(t["name"])]
         return local + [t for r in self.remotes for t in self.remote_tools.get(r.label, [])]
 
     def call(self, name: str, args: dict) -> dict:
+        if not offered(name):
+            return _result({"ok": False, "summary": f"{name} is not part of this plugin ({bridge.SCOPES[bridge.SCOPE]['label']})."})
         if name in bridge.TOOLS:
             with self._local:
                 result = bridge.handle({"id": 0, "method": "tools/call", "params": {"name": name, "arguments": args}})["result"]
@@ -229,9 +245,10 @@ class Connector:
             reply = bridge.handle(msg)
             reply["result"]["capabilities"] = {"tools": {"listChanged": True}}
             reply["result"]["serverInfo"] = {"name": "repoz", "version": bridge.VERSION}
+            scope = bridge.SCOPES.get(bridge.SCOPE)
             reply["result"]["instructions"] = (
-                "Repoz Migrate: analyse, migrate and test BI and ETL content. Start with the repoz-migrate skill. If tools "
-                "beyond the file helpers are missing, call repoz_status: it says what to fix.")
+                (f"Repoz: {scope['label']}. Start with the {scope['skill']} skill. " if scope else "Repoz migration tools. ")
+                + "If tools beyond the file helpers are missing, call repoz_status: it says what to fix.")
             return reply
         if method == "tools/list":
             return {"jsonrpc": "2.0", "id": mid, "result": {"tools": self.tools()}}
@@ -288,6 +305,11 @@ def save_client(url: str, key: str) -> None:
 def main() -> int:
     if sys.argv[1:] == ["setup"]:
         return setup()
+    if sys.argv[1:]:
+        if len(sys.argv) != 3 or sys.argv[1] != "--only" or sys.argv[2] not in bridge.SCOPES:
+            print(f"usage: repoz_connect.py [setup | --only {{{'|'.join(bridge.SCOPES)}}}]", file=sys.stderr)
+            return 2
+        bridge.SCOPE = sys.argv[2]
     bridge.load_client()
 
     def write(text: str) -> None:

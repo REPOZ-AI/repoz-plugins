@@ -12,6 +12,30 @@
         "authentication": "ON_INSTALL"
       },
       "category": "Productivity"
+    },
+    {
+      "name": "repoz-alteryx-to-fabric",
+      "source": {
+        "source": "local",
+        "path": "./repoz-alteryx-to-fabric"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    },
+    {
+      "name": "repoz-informatica-to-databricks",
+      "source": {
+        "source": "local",
+        "path": "./repoz-informatica-to-databricks"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
     }
   ]
 }

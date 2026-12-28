@@ -1,8 +1,8 @@
 ---
-name: repoz-migrate
-description: Migrate a Tableau workbook (.twb, .twbx) or published data source (.tds, .tdsx) to a Power BI project with the Repoz Migrate tools, from reading the workbook to a proven, documented PBIP the user opens in Power BI Desktop. Use whenever the user asks to migrate, convert or move Tableau content to Power BI, or to continue a Repoz migration session (s_…).
+name: repoz-tableau-to-powerbi
+description: Migrate a Tableau workbook (.twb, .twbx) or published data source (.tds, .tdsx) to a Power BI project with the Repoz tools, from reading the workbook to a proven, documented PBIP the user opens in Power BI Desktop. Use whenever the user asks to migrate, convert or move Tableau content to Power BI, or to continue a Repoz migration session (s_…).
 ---
-# Repoz Migrate: Tableau → Power BI
+# Repoz: Tableau to Power BI
 
 You drive a migration with the Repoz tools (`repoz_*`). The tools hold Repoz's parsers, builders and checks; you
 bring judgement: the DAX for each calculation, the odd visual, and a clear account to the user. Every tool returns
@@ -161,7 +161,7 @@ Run 6b before you stop here, so the person decides with the test in hand.
 
 Runs every check again on a copy and proves every calculation again as it is in the model now, trusting nothing the build
 recorded. Verdicts: `passed`; `passed_needs_person` (nothing failed, but a person must look at the items listed);
-`not_executed` (ETL that could not be run here: never call it a pass); `failed`. A failed test, or a project changed after its test, is
+`not_executed` (it could not be run here: never call it a pass); `failed`. A failed test, or a project changed after its test, is
 not packaged: fix it and test again.
 
 ### 7. Hand over: `repoz_project_get(session_id)`
@@ -171,10 +171,9 @@ Returns the project zip's artifact id. Download it into the user's folder with `
 Power BI Desktop; the `documents` folder holds the validation report and the calculation proof. If Microsoft's Power
 BI skills are installed, offer the next steps they cover (validate and preview the report, publish to Fabric).
 
-## ETL files are a different flow
-An Alteryx workflow (.yxmd, .yxzp) or a PowerCenter export (.xml) is not a Tableau migration: follow the
-`repoz-etl-migrate` skill (`repoz_etl_migrate`, `repoz_etl_unit_next`, `repoz_etl_unit_submit`,
-`repoz_etl_project_get`).
+## Other migrations
+This is for Tableau only. Alteryx, PowerCenter and other sources have their own Repoz plugins: if the user asks for one,
+say so; do not run it from here.
 
 ## Working alongside Microsoft's Power BI skills
 
