@@ -1,0 +1,38 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "repozai-tableau-to-powerbi",
+  "version": "0.10.0",
+  "description": "Migrate Tableau workbooks (.twb, .twbx) and data sources to Power BI projects (PBIP) with Repoz's parsers, builders and checks. Every calculation is proven against the workbook's own Tableau formula on test rows; a validation report says what was proven and what needs a person.",
+  "author": {
+    "name": "Repoz.AI",
+    "email": "contact@repoz.ai",
+    "url": "https://repoz.ai"
+  },
+  "homepage": "https://repoz.ai",
+  "keywords": [
+    "tableau",
+    "power-bi",
+    "migration",
+    "dax",
+    "pbip",
+    "tmdl",
+    "pbir",
+    "fabric"
+  ],
+  "extensions": {
+    "com.openai": {
+      "hooks": "./com.openai/hooks/hooks.json",
+      "interface": {
+        "displayName": "Repoz.AI: Tableau to Power BI",
+        "shortDescription": "Tableau to Power BI, proven",
+        "longDescription": "Migrate Tableau workbooks (.twb, .twbx) and data sources to Power BI projects (PBIP) with Repoz's parsers, builders and checks. Every calculation is proven against the workbook's own Tableau formula on test rows; a validation report says what was proven and what needs a person.",
+        "developerName": "Repoz.AI",
+        "category": "Productivity",
+        "websiteURL": "https://repoz.ai",
+        "brandColor": "#007EE6",
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/icon.png"
+      }
+    }
+  }
+}

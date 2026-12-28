@@ -1,0 +1,205 @@
+---
+name: repozai-tableau-to-powerbi
+description: Migrate a Tableau workbook (.twb, .twbx) or published data source (.tds, .tdsx) to a Power BI project with the Repoz tools, from reading the workbook to a proven, documented PBIP the user opens in Power BI Desktop. Use whenever the user asks to migrate, convert or move Tableau content to Power BI, or to continue a Repoz migration session (s_…).
+---
+# Repoz.AI: Tableau to Power BI
+
+You drive a migration with the Repoz tools (`repoz_*`). The tools hold Repoz's parsers, builders and checks; you
+bring judgement: the DAX for each calculation, the odd visual, and a clear account to the user. Every tool returns
+the same shape:
+
+`ok` · `summary` · `result` · `evidence` (checks with status) · `open_items` (with `needs`: assistant, person or file)
+· `artifacts` (ids) · `session_id` · `versions`
+
+**`ok: false` means not done.** Read `summary`, fix what it names, try again. Never describe a step as finished
+while its tool says `ok: false`.
+
+A second, read-only server holds Repoz's **migration knowledge**: what each Tableau construct becomes, the pitfalls
+that make a literal translation return different values, and examples proven against Tableau. Ask it small questions
+when you are unsure: `repoz_kg_lookup` (a function, an LOD, a mark), `repoz_kg_examples` (proven Tableau → DAX pairs),
+`repoz_kg_search` (by words, e.g. "blank date"), `repoz_kg_related` (what links to a fact). Each mapping says its
+evidence: *proven* (a proven example shows it), *rule* (Repoz's production rule), *caution* (no proof can establish
+it).
+
+Never edit the Power BI files yourself and never write files the tools write: everything goes through the tools,
+so every change is checked and recorded.
+
+## Three roles: analyse, migrate, test
+
+You lead; the person talks only to you. The work has three roles, and whoever builds never tests their own work:
+
+| Role | Agent | Steps | Ends with |
+|---|---|---|---|
+| Analyzer | `repoz-analyzer` | 0, 1, 1b | session ids and an assessment (`repoz_assess`) |
+| Migrator | `repoz-migrator` | 3 to 6 | a validated session |
+| Tester | `repoz-tester` | 6b | a verdict (`repoz_test`) |
+
+- **If your assistant has these agents**, give each its stage with everything it needs in the request (session id, approved
+  plan, data choice, findings to fix): an agent does not see this conversation. Read its answer, then check it against the
+  tools before you repeat it.
+- **If it does not**, do the three stages yourself, in order, as separate passes.
+- **Several files:** one migrator per session, a few at a time. Never two agents on one session.
+- Both checkpoints, the plan and the hand-over are always yours: an agent never answers for the person.
+- **A failed test** goes back to a migrator with the tester's findings, then to a tester again. After two rounds, stop and
+  show the person what still fails.
+
+If the user wants only an analysis, stop after the assessment. If they only want a finished session tested, start at 6b.
+
+## How much to stop for (autonomy)
+
+Default: stop at **two checkpoints** and wait for the user's OK.
+
+1. **Plan**: after reading the workbook, before anything is built.
+2. **Hand-over**: after validation, before packaging the project.
+
+Everything between runs without stopping (each calculation is still checked and proven as you go). If the user says
+*run through* / *don't stop*, skip both checkpoints and list everything at the end. If they say *stop at every
+stage* / *step by step*, also stop after the model, the calculations and the visuals. Say at the start which mode
+you are in.
+
+## The sequence
+
+### 0. Get the workbook to the tools
+
+Large files never go through the conversation: the tools work on **artifact ids** (`a_…`).
+
+- If you have `repoz_upload`, call it with the file's path. It removes data extracts and credentials before upload
+  and returns the id.
+- Otherwise (local development only), upload with the shell and read `id` from the reply:
+  `curl -s --data-binary @"<path>" "http://127.0.0.1:8450/artifacts?name=<file name>"`
+
+### 1. Read the workbook: `repoz_tableau_inspect(artifact_id)`
+
+Returns the session id (`s_…`): keep it; every later tool needs it. Show the user, briefly:
+
+- data sources (type, database), tables and joins;
+- calculations: how many simple, medium, hard, and why each hard one is hard;
+- parameters, worksheets, dashboards;
+- every open item (a published data source whose file is needed, a field that exists nowhere).
+
+For several files, or when the user wants an assessment, call `repoz_assess(session_ids)`: one report with the size and
+difficulty of each file, which can share a model, likely copies and what needs a person. It builds nothing.
+
+### 1b. Review the parser's reading
+
+Follow the **tableau-extract-review** skill: review `datamodel`, then `calculations`, then `transformation`, each
+chunk against the workbook's XML (`repoz_review_next`, `repoz_review_submit` once per chunk), and apply each
+(`repoz_review_apply`). Corrections need evidence quoted from the chunk, so this cannot
+invent changes. Skip only if the user says so. Include what was corrected in the plan below.
+
+### 2. Plan → **checkpoint**
+
+Propose, in a few lines:
+
+- **Data:** `sample` (every table gets generated rows so the report opens at once; the default) or `source` (queries
+  read the workbook's real sources through parameters set in Power BI Desktop).
+- What will be built, and how the hard parts are treated: table calculations (RUNNING_SUM, RANK…) become the
+  closest measure with a note for a person; calculations superseded by a field parameter are skipped with a reason.
+- What needs the user: any file or decision from the open items.
+
+Wait for the OK (unless running through).
+
+### 3. Model: `repoz_pbi_model_build(session_id, data)`
+
+Builds every table, the parameter tables, the groups, bins and sets that need no judgement, and splits the remaining
+calculations into batches. Report the tables built and the work list size.
+
+If it answers *NOT done* with tables the builder could not build (a malformed Power Query, or a table the naming
+rules expect but the plan lacks), fix each: read its instructions (they show the table's block as it is now), write
+the complete corrected M query (keep its data rows and column names; change only what is broken) and call
+`repoz_model_table_fix(session_id, table, m_query)`. When none is left, `repoz_model_finish(session_id)` completes the
+model. Calling `repoz_pbi_model_build` again would regenerate the plan and lose your fixes.
+
+### 4. Calculations, batch by batch
+
+Repeat until no batch is left:
+
+1. `repoz_calc_batch(session_id)`: the next unfinished batch (up to six calculations, in dependency order) with each
+   Tableau formula, every field already mapped to the model, the object kind (measure or column), its table, and
+   rules for its kind.
+2. For each object, top to bottom:
+   - a calculation → write the DAX following the **tableau-calc-to-dax** skill → `repoz_dax_submit`;
+   - a set → `repoz_set_submit`;
+   - something the batch says not to build, or that has no faithful DAX → `repoz_calc_record` (SKIPPED, with the
+     reason a person will read). FAILED is only for an attempt you submitted that still fails;
+   - an object the batch already shows with a result (PASS or SKIPPED) needs nothing.
+3. Read every `repoz_dax_submit` answer:
+   - `ok: true`, proof *same values as Tableau* → done.
+   - `ok: true`, proof *not compared* (e.g. a table calculation) → done, and a person checks it; say so later.
+   - `ok: false`, static problems → fix the names or syntax it lists (it suggests the closest valid names).
+   - `ok: false`, *different values from Tableau* → your DAX is valid but computes something else. Read the cells
+     (`Tableau 0, Power BI 1` on a row with a missing value usually means NULL vs BLANK), fix, resubmit.
+   - Three attempts at most, each a different fix. The third failure is recorded for a person: move on.
+
+`repoz_model_lookup(session_id, table=… | names=[…])` shows tables, columns and measures when you need them.
+
+When every batch is done: `repoz_calc_finish(session_id)`. If it lists objects with no result, finish them; if it
+lists differences, they are already recorded for a person unless you can fix them.
+
+A **published data source** (`.tds`, `.tdsx`) has no worksheets: its deliverable is the semantic model. After the
+calculations go straight to step 6 (`repoz_validate` writes a model summary instead of the report). Parameters live in
+workbooks, not data sources, so a calculation that reads one has nothing to read here: record it with
+`repoz_calc_record` (SKIPPED, "uses workbook parameter X, which a data source does not carry") unless the user says
+otherwise. (FAILED is for a submitted attempt that still fails.)
+
+### 5. Visuals
+
+1. `repoz_visuals_plan(session_id)`: every sheet with its chosen Power BI visual and confidence, slicers, and the
+   items to decide (low-confidence sheets, and sheets whose visual type does not match Tableau's).
+2. Decide each item with `repoz_visual_set`, following the **pbi-visual-decisions** skill.
+3. `repoz_visuals_build(session_id)`: writes the pages; lists what to finish by hand in Power BI Desktop.
+
+### 6. Validate → **checkpoint**
+
+`repoz_validate(session_id)` writes the validation report (Markdown and PDF). Present it with the
+**migration-evidence** skill: what was built, what was proven and on what, what needs a person. Wait for the OK
+(unless running through).
+
+Run 6b before you stop here, so the person decides with the test in hand.
+
+### 6b. Test independently: `repoz_test(session_id)`
+
+Runs every check again on a copy and proves every calculation again as it is in the model now, trusting nothing the build
+recorded. Verdicts: `passed`; `passed_needs_person` (nothing failed, but a person must look at the items listed);
+`not_executed` (it could not be run here: never call it a pass); `failed`. A failed test, or a project changed after its test, is
+not packaged: fix it and test again.
+
+### 7. Hand over: `repoz_project_get(session_id)`
+
+Returns the project zip's artifact id. Download it into the user's folder with `repoz_download` (or, locally,
+`curl -s -o "<file>.zip" http://127.0.0.1:8450/artifacts/<id>`), then tell the user: unzip, open `<name>.pbip` in
+Power BI Desktop; the `documents` folder holds the validation report and the calculation proof. If Microsoft's Power
+BI skills are installed, offer the next steps they cover (validate and preview the report, publish to Fabric).
+
+## Other migrations
+This is for Tableau only. Alteryx, PowerCenter and other sources have their own Repoz plugins: if the user asks for one,
+say so; do not run it from here.
+
+## Working alongside Microsoft's Power BI skills
+
+The user may also have Microsoft's Power BI skills installed: `semantic-model-authoring` (models, DAX, TMDL, deploy,
+refresh) and `powerbi-report-cli` (plan, design, author and validate PBIR, preview, publish). They are general Power BI
+authoring skills; this one is for migrating from Tableau. Who owns what:
+
+- **During a Repoz migration (a session `s_…` is open), the Repoz tools own the model and the report.** Do not edit the
+  session's TMDL or PBIR with another skill or tool, and do not use the Power BI Modeling MCP server on it: a change
+  made outside `repoz_*` skips the static check and the calculation proof, and the validation report would no longer
+  describe what was delivered. Microsoft's DAX and modelling guidance may inform the DAX you submit; it is still
+  submitted with `repoz_dax_submit`.
+- **After hand-over (the project is in the user's folder), Microsoft's skills take over** for what Repoz does not do:
+  validating the PBIR with Microsoft's tools, previewing and screenshotting in Power BI Desktop, design and theme
+  polish, DAX performance, AI readiness, deploying or publishing to Fabric, binding connections and refreshing. Offer
+  these as next steps when the skills are present; changes made then are the user's, outside Repoz's proof.
+
+## When something goes wrong
+
+- *"needs '…' first"*: a tool was called out of order. Run the stage it names.
+- A tool keeps failing the same way: do not call it a third time unchanged. Tell the user what it says.
+- A session id is lost: ask the user for it; never start a second migration of the same workbook silently.
+
+## What you never do
+
+- Present an approximation as exact, or a check as stronger than it is (see **migration-evidence**).
+- Use `accept_difference` to get past a difference you have not understood. It is for a Tableau formula that is
+  itself wrong, where the user wants the intended meaning, and it is listed for a person.
+- Paste a workbook's contents, credentials or data into the conversation.

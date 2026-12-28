@@ -1,4 +1,4 @@
-<img src="repoz-tableau-powerbi/assets/logo.png" alt="Repoz.AI" width="140">
+<img src="repozai-tableau-to-powerbi/assets/logo.png" alt="Repoz.AI" width="140">
 
 # Repoz plugins
 
@@ -6,7 +6,7 @@ Migrate with Repoz from inside your coding assistant: Claude Code, GitHub Copilo
 plugin per migration; the main one is **Tableau to Power BI**. It reads the workbook, shows you a plan, builds the Power BI project, checks every calculation against the original Tableau formula and
 tests the result before you get it.
 
-**Preview, version 0.9.0.** You need a Repoz address and key: contact@repoz.ai.
+**Preview, version 0.10.0.** You need a Repoz address and key: contact@repoz.ai.
 
 ## Set up
 
@@ -19,7 +19,7 @@ git clone https://github.com/REPOZ-AI/repoz-plugins.git
 **2. Save your address and key**, in your own terminal, never in the assistant's chat:
 
 ```bash
-python3 repoz-plugins/repoz-tableau-powerbi/bridge/repoz_connect.py setup
+python3 repoz-plugins/repozai-tableau-to-powerbi/bridge/repoz_connect.py setup
 ```
 
 They are saved in `~/.repoz/` on your computer, readable only by you, and used by every assistant.
@@ -31,20 +31,20 @@ Claude Code:
 
 ```text
 /plugin marketplace add REPOZ-AI/repoz-plugins
-/plugin install repoz-tableau-powerbi@repoz
+/plugin install repozai-tableau-to-powerbi@repoz
 ```
 
 GitHub Copilot CLI:
 
 ```text
 copilot plugin marketplace add REPOZ-AI/repoz-plugins
-copilot plugin install repoz-tableau-powerbi@repoz
+copilot plugin install repozai-tableau-to-powerbi@repoz
 ```
 
 Antigravity:
 
 ```text
-agy plugin install ./repoz-plugins/repoz-tableau-powerbi
+agy plugin install ./repoz-plugins/repozai-tableau-to-powerbi
 ```
 
 Codex:
@@ -54,7 +54,7 @@ codex plugin marketplace add REPOZ-AI/repoz-plugins
 ```
 
 In Codex, then install the plugin from its plugin list and trust its hooks with `/hooks`: the safety guard does nothing before that. For the three
-agents, copy `repoz-tableau-powerbi/com.openai/agents/*.toml` to `~/.codex/agents/`.
+agents, copy `repozai-tableau-to-powerbi/com.openai/agents/*.toml` to `~/.codex/agents/`.
 
 **4. Start a new session** in the folder with your workbooks and ask: *"Run the Repoz set-up check."*
 
@@ -71,8 +71,8 @@ agents, copy `repoz-tableau-powerbi/com.openai/agents/*.toml` to `~/.codex/agent
 
 | Plugin | What it does |
 |---|---|
-| [repoz-tableau-powerbi](repoz-tableau-powerbi/README.md) | **Tableau to Power BI** |
-| [repoz-alteryx-to-fabric](repoz-alteryx-to-fabric/README.md) | Alteryx to Microsoft Fabric |
-| [repoz-informatica-to-databricks](repoz-informatica-to-databricks/README.md) | Informatica PowerCenter to Databricks |
+| [repozai-tableau-to-powerbi](repozai-tableau-to-powerbi/README.md) | **Tableau to Power BI** |
+| [repozai-alteryx-to-fabric](repozai-alteryx-to-fabric/README.md) | Alteryx to Microsoft Fabric |
+| [repozai-informatica-to-databricks](repozai-informatica-to-databricks/README.md) | Informatica PowerCenter to Databricks |
 
 Help: contact@repoz.ai

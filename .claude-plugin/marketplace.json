@@ -7,9 +7,9 @@
   },
   "plugins": [
     {
-      "name": "repoz-tableau-powerbi",
-      "source": "./repoz-tableau-powerbi",
-      "displayName": "Repoz: Tableau to Power BI",
+      "name": "repozai-tableau-to-powerbi",
+      "source": "./repozai-tableau-to-powerbi",
+      "displayName": "Repoz.AI: Tableau to Power BI",
       "author": {
         "name": "Repoz.AI",
         "email": "contact@repoz.ai",
@@ -17,7 +17,7 @@
       },
       "homepage": "https://repoz.ai",
       "description": "Migrate Tableau workbooks to Power BI projects with Repoz's parsers, builders and checks; every calculation proven against the Tableau formula on test rows.",
-      "version": "0.9.0",
+      "version": "0.10.0",
       "category": "migration",
       "tags": [
         "tableau",
@@ -28,9 +28,9 @@
       ]
     },
     {
-      "name": "repoz-alteryx-to-fabric",
-      "source": "./repoz-alteryx-to-fabric",
-      "displayName": "Repoz: Alteryx to Microsoft Fabric",
+      "name": "repozai-alteryx-to-fabric",
+      "source": "./repozai-alteryx-to-fabric",
+      "displayName": "Repoz.AI: Alteryx to Microsoft Fabric",
       "author": {
         "name": "Repoz.AI",
         "email": "contact@repoz.ai",
@@ -38,7 +38,7 @@
       },
       "homepage": "https://repoz.ai",
       "description": "Migrate Alteryx Designer workflows (.yxmd, .yxzp) to Microsoft Fabric with Repoz: a PySpark notebook per workflow and a data pipeline that runs it. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
-      "version": "0.9.0",
+      "version": "0.10.0",
       "category": "migration",
       "tags": [
         "alteryx",
@@ -52,9 +52,9 @@
       ]
     },
     {
-      "name": "repoz-informatica-to-databricks",
-      "source": "./repoz-informatica-to-databricks",
-      "displayName": "Repoz: Informatica PowerCenter to Databricks",
+      "name": "repozai-informatica-to-databricks",
+      "source": "./repozai-informatica-to-databricks",
+      "displayName": "Repoz.AI: Informatica PowerCenter to Databricks",
       "author": {
         "name": "Repoz.AI",
         "email": "contact@repoz.ai",
@@ -62,7 +62,7 @@
       },
       "homepage": "https://repoz.ai",
       "description": "Migrate Informatica PowerCenter repository exports (.xml) to Databricks with Repoz: Spark SQL for every transformation, notebooks and a Databricks Asset Bundle. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
-      "version": "0.9.0",
+      "version": "0.10.0",
       "category": "migration",
       "tags": [
         "informatica",

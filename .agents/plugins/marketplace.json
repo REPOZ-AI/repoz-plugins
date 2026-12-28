@@ -2,10 +2,10 @@
   "name": "repoz",
   "plugins": [
     {
-      "name": "repoz-tableau-powerbi",
+      "name": "repozai-tableau-to-powerbi",
       "source": {
         "source": "local",
-        "path": "./repoz-tableau-powerbi"
+        "path": "./repozai-tableau-to-powerbi"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -14,10 +14,10 @@
       "category": "Productivity"
     },
     {
-      "name": "repoz-alteryx-to-fabric",
+      "name": "repozai-alteryx-to-fabric",
       "source": {
         "source": "local",
-        "path": "./repoz-alteryx-to-fabric"
+        "path": "./repozai-alteryx-to-fabric"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -26,10 +26,10 @@
       "category": "Productivity"
     },
     {
-      "name": "repoz-informatica-to-databricks",
+      "name": "repozai-informatica-to-databricks",
       "source": {
         "source": "local",
-        "path": "./repoz-informatica-to-databricks"
+        "path": "./repozai-informatica-to-databricks"
       },
       "policy": {
         "installation": "AVAILABLE",

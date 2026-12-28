@@ -1,0 +1,38 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "repozai-alteryx-to-fabric",
+  "version": "0.10.0",
+  "description": "Migrate Alteryx Designer workflows (.yxmd, .yxzp) to Microsoft Fabric with Repoz: a PySpark notebook per workflow and a data pipeline that runs it. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
+  "author": {
+    "name": "Repoz.AI",
+    "email": "contact@repoz.ai",
+    "url": "https://repoz.ai"
+  },
+  "homepage": "https://repoz.ai",
+  "keywords": [
+    "alteryx",
+    "fabric",
+    "migration",
+    "etl",
+    "spark",
+    "pyspark",
+    "notebooks",
+    "pipelines"
+  ],
+  "extensions": {
+    "com.openai": {
+      "hooks": "./com.openai/hooks/hooks.json",
+      "interface": {
+        "displayName": "Repoz.AI: Alteryx to Fabric",
+        "shortDescription": "Alteryx to Microsoft Fabric",
+        "longDescription": "Migrate Alteryx Designer workflows (.yxmd, .yxzp) to Microsoft Fabric with Repoz: a PySpark notebook per workflow and a data pipeline that runs it. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
+        "developerName": "Repoz.AI",
+        "category": "Productivity",
+        "websiteURL": "https://repoz.ai",
+        "brandColor": "#007EE6",
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/icon.png"
+      }
+    }
+  }
+}
