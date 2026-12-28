@@ -42,7 +42,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.10.0"
+VERSION = "0.10.1"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import repoz_datacheck  # noqa: E402  (beside this file in the plugin)
@@ -163,7 +163,7 @@ def _public() -> bool:
 
 
 def _plugin_ref() -> str:
-    return os.environ.get("REPOZ_PLUGIN_REF", "").strip() or "<plugin>@repoz"
+    return os.environ.get("REPOZ_PLUGIN_REF", "").strip() or "<plugin>@RepozAI"
 
 
 def _refused(what: str, status: int, body: bytes) -> dict[str, Any]:

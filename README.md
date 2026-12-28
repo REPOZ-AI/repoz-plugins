@@ -6,7 +6,7 @@ Migrate with Repoz from inside your coding assistant: Claude Code, GitHub Copilo
 plugin per migration; the main one is **Tableau to Power BI**. It reads the workbook, shows you a plan, builds the Power BI project, checks every calculation against the original Tableau formula and
 tests the result before you get it.
 
-**Preview, version 0.10.0.** You need a Repoz address and key: contact@repoz.ai.
+**Preview, version 0.10.1.** You need a Repoz address and key: contact@repoz.ai.
 
 ## Set up
 
@@ -31,14 +31,14 @@ Claude Code:
 
 ```text
 /plugin marketplace add REPOZ-AI/repoz-plugins
-/plugin install repozai-tableau-to-powerbi@repoz
+/plugin install repozai-tableau-to-powerbi@RepozAI
 ```
 
 GitHub Copilot CLI:
 
 ```text
 copilot plugin marketplace add REPOZ-AI/repoz-plugins
-copilot plugin install repozai-tableau-to-powerbi@repoz
+copilot plugin install repozai-tableau-to-powerbi@RepozAI
 ```
 
 Antigravity:

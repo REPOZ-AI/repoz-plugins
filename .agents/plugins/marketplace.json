@@ -1,5 +1,5 @@
 {
-  "name": "repoz",
+  "name": "RepozAI",
   "plugins": [
     {
       "name": "repozai-tableau-to-powerbi",
