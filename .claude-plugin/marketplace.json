@@ -6,8 +6,11 @@
     {
       "name": "repoz-tableau-powerbi",
       "source": "./repoz-tableau-powerbi",
+      "displayName": "Repoz Migrate: Tableau to Power BI",
+      "author": { "name": "Repoz.AI", "email": "contact@repoz.ai", "url": "https://repoz.ai" },
+      "homepage": "https://repoz.ai",
       "description": "Migrate Tableau workbooks to Power BI projects with Repoz's parsers, builders and checks; every calculation proven against the Tableau formula on test rows.",
-      "version": "0.8.1",
+      "version": "0.8.2",
       "category": "migration",
       "tags": ["tableau", "power-bi", "migration", "dax", "pbip"]
     }

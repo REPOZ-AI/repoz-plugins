@@ -1,10 +1,12 @@
+<img src="repoz-tableau-powerbi/assets/logo.png" alt="Repoz.AI" width="140">
+
 # Repoz plugins
 
 Repoz Migrate moves Tableau workbooks to Power BI from inside your coding assistant: Claude Code, GitHub Copilot, Antigravity or Codex.
 It reads the workbook, shows you a plan, builds the Power BI project, checks every calculation against the original Tableau formula and
 tests the result before you get it.
 
-**Preview, version 0.8.1.** You need a Repoz address and key: contact@repoz.ai.
+**Preview, version 0.8.2.** You need a Repoz address and key: contact@repoz.ai.
 
 ## Set up
 
