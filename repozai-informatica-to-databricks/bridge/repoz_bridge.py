@@ -42,12 +42,18 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.11.0"
+VERSION = "0.11.1"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import repoz_datacheck  # noqa: E402  (beside this file in the plugin)
 TABLEAU = {".twb": None, ".tds": None, ".twbx": ".twb", ".tdsx": ".tds"}
 CREDENTIALS = re.compile(r"""\s(password|username)\s*=\s*(['"])(.*?)\2""", re.I | re.S)
+# In a <connection …> tag: attributes that hold a secret, and secrets inside a connection string (ODBC extras).
+CONNECTION = re.compile(r"""<(?:[\w.-]+:)?connection\b(?:[^>"']|"[^"]*"|'[^']*')*>""", re.I)
+SECRET_ATTR = re.compile(r"""\s(?:[\w:.-]*(?:password|passwd|secret|token|api-?key|private-?key)[\w:.-]*|username)\s*=\s*(?:"[^"]*"|'[^']*')""", re.I)
+SECRET_PAIR = re.compile(r"""\b(pwd|password|uid|user id|accesstoken|access_token|client_?secret|token)\s*=\s*(?:&quot;(?:(?!&quot;)[^<>"'])*&quot;|\{[^}"'<]*\}|(?:&(?:amp|lt|gt|apos|#\d+);|[^;"'<>&])+)""", re.I)
+TABLEAU_ROOT = re.compile(r"<(?:workbook|datasource)[\s/>]")
+HIDDEN = re.compile("[\u200b\u2060\u202a-\u202e\u2066-\u2069\U000e0000-\U000e007f]")    # characters that do not show on screen
 # ETL uploads (Alteryx → Fabric, PowerCenter → Databricks): the XML and parameter files only.
 ETL_SINGLE = {".yxmd", ".yxwz", ".xml"}
 ETL_ZIPS = {".yxzp", ".zip"}
@@ -60,6 +66,9 @@ ETL_SECRETS = [
     re.compile(r"(?im)^(\s*\$*\w*(?:passw|pwd)\w*\s*=).*$"),
 ]
 MAX_BYTES = 50 * 1024 * 1024
+MAX_ANSWER = 200 * 1024 * 1024          # the largest answer or download taken from a server
+MAX_UNPACKED = 500 * 1024 * 1024        # a downloaded project, unzipped
+SAVED_TYPES = {".zip", ".md", ".pdf", ".json", ".csv", ".html", ".txt", ".twb", ".tds", ".xml", ".yxmd"}   # what a result can be
 # A plugin is for one migration: the connector is started with its name and takes only that migration's files.
 SCOPES = {
     "tableau-powerbi": {"files": set(TABLEAU), "label": "Tableau to Power BI", "skill": "repozai-tableau-to-powerbi",
@@ -188,6 +197,22 @@ def _refused(what: str, status: int, body: bytes) -> dict[str, Any]:
     return {"ok": False, "summary": f"{what} refused ({status}): {text}"}
 
 
+def read_all(r) -> bytes:
+    """A server's answer, never more than MAX_ANSWER of it."""
+    body = r.read(MAX_ANSWER + 1)
+    if len(body) > MAX_ANSWER:
+        raise OSError(f"the answer is larger than {MAX_ANSWER // 1048576} MB")
+    return body
+
+
+def _member(z: zipfile.ZipFile, name) -> bytes:
+    """One file out of a zip of the person's; a small zip that unpacks to something huge is refused, not unpacked."""
+    info = name if isinstance(name, zipfile.ZipInfo) else z.getinfo(name)
+    if info.file_size > MAX_BYTES:
+        raise ValueError(f"{Path(info.filename).name} inside it is larger than {MAX_BYTES // 1048576} MB")
+    return z.read(info)
+
+
 def _request(url: str, data: bytes | None = None, timeout: int = 120) -> tuple[int, bytes, dict]:
     req = urllib.request.Request(url, data=data, method="POST" if data is not None else "GET")
     for name, value in auth_header(url).items():
@@ -196,9 +221,9 @@ def _request(url: str, data: bytes | None = None, timeout: int = 120) -> tuple[i
         req.add_header("Content-Type", "application/octet-stream")
     try:
         with OPENER.open(req, timeout=timeout) as r:
-            return r.status, r.read(), dict(r.headers)
+            return r.status, read_all(r), dict(r.headers)
     except urllib.error.HTTPError as e:
-        return e.code, e.read(), dict(e.headers or {})
+        return e.code, e.read(65536), dict(e.headers or {})
 
 
 class NeedFullPath(Exception):
@@ -225,6 +250,21 @@ def _resolve(path: str) -> Path:
     return p if p.is_absolute() else _base_folder() / p
 
 
+def tableau_scrub(text: str) -> tuple[str, int]:
+    """Tableau XML without stored credentials, and how many were removed."""
+    count = 0
+
+    def clean(m: re.Match) -> str:
+        nonlocal count
+        tag, a = SECRET_ATTR.subn("", m.group(0))
+        tag, b = SECRET_PAIR.subn(lambda p: p.group(1) + "=", tag)
+        count += a + b
+        return tag
+
+    text, n = CREDENTIALS.subn("", CONNECTION.sub(clean, text))
+    return text, count + n
+
+
 def metadata_only(path: Path) -> tuple[str, bytes, dict[str, int]]:
     """The workbook XML to upload, with credentials removed; for a packaged file, only its root XML document."""
     suffix = path.suffix.lower()
@@ -237,13 +277,15 @@ def metadata_only(path: Path) -> tuple[str, bytes, dict[str, int]]:
                    [n for n in names if n.lower().endswith(inner)]
             if not docs:
                 raise ValueError(f"no {inner} document inside {path.name}")
-            text = z.read(docs[0]).decode("utf-8")
+            text = _member(z, docs[0]).decode("utf-8")
             removed["files_left_out"] = len(names) - 1
         name = path.stem + inner
     else:
         text = path.read_text(encoding="utf-8")
         name = path.name
-    text, n = CREDENTIALS.subn("", text)
+    if not TABLEAU_ROOT.search(text[:20000]):       # a file of another kind under a Tableau name never leaves the machine
+        raise ValueError("it is not a Tableau workbook or data source, so it was not sent")
+    text, n = tableau_scrub(text)
     removed["credentials_removed"] = n
     return name, text.encode("utf-8"), removed
 
@@ -278,7 +320,7 @@ def etl_metadata_only(path: Path) -> tuple[str, bytes, dict[str, int], str]:
             if inner.suffix.lower() not in ETL_KEEP or inner.is_absolute() or ".." in inner.parts:
                 removed["files_left_out"] += 1
                 continue
-            text, n = _etl_scrub(z.read(info).decode("utf-8-sig", errors="replace"))
+            text, n = _etl_scrub(_member(z, info).decode("utf-8-sig", errors="replace"))
             removed["credentials_removed"] += n
             out.writestr(inner.as_posix(), text)
             kept.append(inner.suffix.lower())
@@ -393,7 +435,11 @@ def repoz_download(artifact_id: str, folder: str = "", overwrite: bool = False) 
             return {"ok": False, "summary": f"Download refused ({status})."}
         m = re.search(r'filename="?([^";]+)"?', headers.get("content-disposition",
                                                             headers.get("Content-Disposition", "")))
-        name = Path(m.group(1)).name if m else f"{artifact_id}.zip"
+        name = m.group(1) if m else f"{artifact_id}.zip"
+        # The server names the file, so the name is not trusted: no folders, no leading dots, a result's kind of file.
+        name = re.sub(r"[^A-Za-z0-9._ -]+", "_", name.replace("\\", "/").rsplit("/", 1)[-1]).rstrip(" .")
+        if name.startswith((".", " ")) or Path(name).suffix.lower() not in SAVED_TYPES:
+            return {"ok": False, "summary": "Refused: the server named the file in a way a result never is; nothing was saved."}
     base = _resolve(folder) if folder else _base_folder()
     base.mkdir(parents=True, exist_ok=True)
     if not name.lower().endswith(".zip"):
@@ -407,6 +453,8 @@ def repoz_download(artifact_id: str, folder: str = "", overwrite: bool = False) 
         return {"ok": False, "summary": f"{dest} exists; call again with overwrite=true to replace its files."}
     root = dest.resolve()
     with zipfile.ZipFile(io.BytesIO(body)) as z:
+        if sum(i.file_size for i in z.infolist()) > MAX_UNPACKED:
+            return {"ok": False, "summary": f"Refused: the archive is larger than {MAX_UNPACKED // 1048576} MB once unzipped."}
         for info in z.infolist():
             target = (dest / info.filename).resolve()
             if root != target and root not in target.parents:
