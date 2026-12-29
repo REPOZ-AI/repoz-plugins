@@ -25,6 +25,26 @@ For each kind:
    only: fix exactly those and submit again.
 4. When every chunk of the kind is reviewed, `repoz_review_apply(session_id, kind)`. Tell the user what was corrected.
 
+## Power BI format table
+
+When no correction fits, an issue carries a `resolution` with the Power BI format chosen from this table (the rules below call it "the Power BI
+format table in the pipeline rules"):
+
+| Tableau construct | Power BI format to choose |
+|---|---|
+| Group | Calculated column: `SWITCH` over the members; unlisted values keep their own value |
+| Bin | Calculated column: `ROUNDDOWN ( value / size, 0 ) * size` |
+| Set, of any kind | A members table plus an "In Set" / "Out of Set" column, so it works as a slicer (never a measure) |
+| User filter (`ISMEMBEROF`, `USERNAME`) | A row-level security role, not a calculation |
+| Parameter | A disconnected table plus a `SELECTEDVALUE` measure |
+| LOD expression | `CALCULATE` with `ALLEXCEPT`, `ALL` or `VALUES` |
+| Table calculation (running total, window, rank, percent of total) | The closest measure, marked for a person |
+| Function with no DAX equivalent | The closest expression; say what differs |
+| Field with no formula or source | Not built; say what to rebuild |
+| Dashboard action | Power BI edit interactions, or a button for navigation |
+| Mark with no native visual | The closest native visual (`tableEx` last) |
+| Published data source (`sqlproxy`) | Tables, columns and types in the model, with no connection: the workbook does not record one |
+
 The detailed rules for each kind follow (Repoz's own review playbooks).
 
 # Data model review: one chunk

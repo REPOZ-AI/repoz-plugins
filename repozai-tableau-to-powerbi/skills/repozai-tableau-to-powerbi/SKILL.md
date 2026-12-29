@@ -24,6 +24,25 @@ it).
 Never edit the Power BI files yourself and never write files the tools write: everything goes through the tools,
 so every change is checked and recorded.
 
+## Before anything else: are the tools here?
+
+Look for `repoz_tableau_inspect` among your tools (if your assistant loads tools on demand, search for `repoz` first).
+
+| What you find | What it means | What to tell the user |
+|---|---|---|
+| `repoz_tableau_inspect` | Ready | Go to step 0 |
+| Only file helpers such as `repoz_upload` and `repoz_status` | The connector runs but the server or key does not answer | Call `repoz_status` once and pass on its `fixes` word for word |
+| No `repoz_` tool at all | The connector did not start, or this app cannot run it | See below |
+
+**No `repoz_` tool at all.** The connector is a small program on the user's computer. Coding assistants (Claude Code, GitHub
+Copilot, Antigravity, Codex) can start it; a chat on a website cannot. In a coding assistant, the usual cause is that the command `python3`
+does not start Python 3.10 or later: on Windows it is often the Microsoft Store's placeholder. Ask the user to run
+`python3 --version` in their own terminal, fix it (the plugin's README, "If it does not work"), restart the assistant and ask again.
+
+**Then stop.** Without the tools there is no migration: do not start the connector by another route, look for a local server,
+change the plugin, read the workbook yourself in place of the tools, or offer a hand-written version as if it were the same. Ask
+no planning questions until the tools answer. Say plainly: nothing has been migrated yet, why, and the one thing to do next.
+
 ## Three roles: analyse, migrate, test
 
 You lead; the person talks only to you. The work has three roles, and whoever builds never tests their own work:
@@ -63,10 +82,9 @@ you are in.
 
 Large files never go through the conversation: the tools work on **artifact ids** (`a_…`).
 
-- If you have `repoz_upload`, call it with the file's path. It removes data extracts and credentials before upload
-  and returns the id.
-- Otherwise (local development only), upload with the shell and read `id` from the reply:
-  `curl -s --data-binary @"<path>" "http://127.0.0.1:8450/artifacts?name=<file name>"`
+- Call `repoz_upload` with the file's **full path**. It removes data extracts and credentials before upload and returns the id.
+- A file attached to the chat has no path the tool can use: ask where it is saved on the user's computer.
+- *The key is missing or not valid*: stop and pass on what it says. Another try, another file or a review tool gives the same answer.
 
 ### 1. Read the workbook: `repoz_tableau_inspect(artifact_id)`
 
@@ -76,6 +94,12 @@ Returns the session id (`s_…`): keep it; every later tool needs it. Show the u
 - calculations: how many simple, medium, hard, and why each hard one is hard;
 - parameters, worksheets, dashboards;
 - every open item (a published data source whose file is needed, a field that exists nowhere).
+
+**A published data source** (`needs: file`, shown as `sqlproxy` in the workbook) lives on Tableau Server or Cloud. The workbook holds only
+the fields it uses, not the source's joins, its own calculations or its connection. Ask the user for the source's `.tdsx` or `.tds`
+(in Tableau: the data source's page, Download). With it, inspect it as its own session: its deliverable is the semantic model.
+Without it, the workbook can still be migrated if the user accepts that; say in the plan that its tables are definitions only and that
+someone must connect them. Never invent the missing connection.
 
 For several files, or when the user wants an assessment, call `repoz_assess(session_ids)`: one report with the size and
 difficulty of each file, which can share a model, likely copies and what needs a person. It builds nothing.
@@ -166,8 +190,7 @@ not packaged: fix it and test again.
 
 ### 7. Hand over: `repoz_project_get(session_id)`
 
-Returns the project zip's artifact id. Download it into the user's folder with `repoz_download` (or, locally,
-`curl -s -o "<file>.zip" http://127.0.0.1:8450/artifacts/<id>`), then tell the user: unzip, open `<name>.pbip` in
+Returns the project zip's artifact id. Download it into the user's folder with `repoz_download` (it unzips it there), then tell the user: open `<name>.pbip` in
 Power BI Desktop; the `documents` folder holds the validation report and the calculation proof. If Microsoft's Power
 BI skills are installed, offer the next steps they cover (validate and preview the report, publish to Fabric).
 
@@ -195,6 +218,10 @@ authoring skills; this one is for migrating from Tableau. Who owns what:
 
 - *"needs '…' first"*: a tool was called out of order. Run the stage it names.
 - A tool keeps failing the same way: do not call it a third time unchanged. Tell the user what it says.
+- *"the Repoz key is missing or not valid"*, *"not reachable"*: nothing you can fix. Pass on the message and wait for the user.
+- *"did not answer in time"* or *"closed the connection"*: the step may have finished. Call the next read-only tool
+  (`repoz_model_lookup`, `repoz_calc_batch`) to see where the session is before repeating anything.
+- *"limiting requests"*: wait as long as it says, then carry on from the same step.
 - A session id is lost: ask the user for it; never start a second migration of the same workbook silently.
 
 ## What you never do

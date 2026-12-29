@@ -1,7 +1,7 @@
 {
   "name": "repozai-tableau-to-powerbi",
   "displayName": "Repoz.AI: Tableau to Power BI",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "Migrate Tableau workbooks (.twb, .twbx) and data sources to Power BI projects (PBIP) with Repoz's parsers, builders and checks. Every calculation is proven against the workbook's own Tableau formula on test rows; a validation report says what was proven and what needs a person.",
   "author": {
     "name": "Repoz.AI",
@@ -10,6 +10,10 @@
   },
   "icon": "./assets/logo.png",
   "homepage": "https://repoz.ai",
+  "repository": "https://github.com/REPOZ-AI/repozai-plugins",
+  "documentationUrl": "https://github.com/REPOZ-AI/repozai-plugins/tree/main/repozai-tableau-to-powerbi",
+  "supportUrl": "https://repoz.ai/contact",
+  "privacyPolicyUrl": "https://repoz.ai/privacy",
   "keywords": [
     "tableau",
     "power-bi",

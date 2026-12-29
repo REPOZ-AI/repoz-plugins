@@ -8,6 +8,9 @@ The hub keeps one migration's shared state for everyone: inventory, plan, who ho
 **contracts**, the project's **answers** for each Tableau formula, learnings, evidence and outputs. It moves every item
 through its states and runs the checks itself. **You never mark work done**: you submit, and the hub decides.
 
+**No hub tools?** If `repoz_item_next` is not among your tools, no hub is set up for this user (`repoz_status` shows `team_hub`). Say so
+and offer to migrate the workbook on its own with the main skill. Do not imitate a hub with files or lists.
+
 ## The loop
 
 1. `repoz_hub_status(project)` to see the board (`repoz_status(project)` where the hub is its own server), or `repoz_item_next(project)` for what you can take now

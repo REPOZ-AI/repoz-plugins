@@ -22,7 +22,9 @@ from __future__ import annotations
 import getpass
 import json
 import os
+import shutil
 import stat
+import subprocess
 import sys
 import threading
 import urllib.error
@@ -41,6 +43,7 @@ LIST_TIMEOUT = 20
 RENAMED = {("hub", "repoz_status"): "repoz_hub_status"}
 WORKERS = 8
 ETL_LOCAL = {"repoz_upload", "repoz_download", "repoz_status"}
+HUB_LOCAL = {"repoz_data_check", "repoz_intake_folder", "repoz_board"}   # this machine's tools that need the team hub
 
 
 def offered(name: str) -> bool:
@@ -148,6 +151,15 @@ class Remote:
         return f"Repoz {self.label} refused the request ({e.code})."
 
 
+def described(tool: dict) -> dict:
+    """A server's tool with the hints an assistant shows and decides by, where the server left them out. No Repoz server
+    tool deletes or replaces anything of the person's: they work on a session on the server."""
+    given = tool.get("annotations") or {}
+    title = given.get("title") or tool.get("title") or tool["name"].removeprefix("repoz_").replace("_", " ").capitalize()
+    return {**tool, "annotations": {**given, "title": title, "readOnlyHint": bool(given.get("readOnlyHint")),
+                                    "destructiveHint": bool(given.get("destructiveHint"))}}
+
+
 class Connector:
     def __init__(self, write) -> None:
         self._write = write
@@ -157,6 +169,7 @@ class Connector:
         self.routes: dict[str, tuple[Remote, str]] = {}
         self.remote_tools: dict[str, list[dict]] = {}
         self.problems: dict[str, str] = {}
+        self.no_hub = False                                  # the server says its team hub is not set up
         # With no hub, the project's own local servers offer the engine's tools (repoz_hub.local).
         self.remotes = [] if bridge._local() else [
             Remote("tools", bridge._tools_url() + "/mcp"), Remote("knowledge", bridge._knowledge_url() + "/mcp"),
@@ -168,7 +181,20 @@ class Connector:
         with self._out:
             self._write(json.dumps(message) + "\n")
 
+    def _hub_missing(self) -> bool:
+        """The server answers for this key and says it has no team hub: its tools could only fail, so they are not offered."""
+        try:
+            status, body, _ = bridge._request(f"{bridge._tools_url()}/hub/whoami", timeout=LIST_TIMEOUT)
+            return status == 200 and json.loads(body).get("ok") is False
+        except (OSError, ValueError, AttributeError):
+            return False
+
     def _load(self, remote: Remote) -> None:
+        if remote.label == "hub" and self._hub_missing():
+            self.no_hub = True
+            self.remote_tools["hub"] = []
+            self.problems.pop("hub", None)
+            return
         try:
             tools: list[dict] = []
             cursor = None
@@ -189,7 +215,7 @@ class Connector:
             if name in bridge.TOOLS or not offered(name):     # a server can never replace a tool of this machine
                 continue
             self.routes[name] = (remote, t["name"])
-            listed.append({**t, "name": name})
+            listed.append(described({**t, "name": name}))
         self.remote_tools[remote.label] = listed
         self.problems.pop(remote.label, None)
 
@@ -207,7 +233,7 @@ class Connector:
         self.refresh()
         local = bridge.handle({"id": 0, "method": "tools/list"})["result"]["tools"]
         local = [{**t, "description": bridge.SCOPES[bridge.SCOPE]["upload"]} if bridge.SCOPE and t["name"] == "repoz_upload" else t
-                 for t in local if offered(t["name"])]
+                 for t in local if offered(t["name"]) and not (self.no_hub and t["name"] in HUB_LOCAL)]
         return local + [t for r in self.remotes for t in self.remote_tools.get(r.label, [])]
 
     def call(self, name: str, args: dict) -> dict:
@@ -220,7 +246,9 @@ class Connector:
                 if self.refresh():                            # e.g. the person has just added their key
                     self.send({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
                 out = {**result["structuredContent"], "tools_offered": {
-                    r.label: len(self.remote_tools.get(r.label, [])) or self.problems.get(r.label, "none") for r in self.remotes}}
+                    r.label: len(self.remote_tools.get(r.label, [])) or self.problems.get(
+                        r.label, "not set up (only team projects need it)" if r.label == "hub" and self.no_hub else "none")
+                    for r in self.remotes}}
                 result = _result(out)
             return result
         if name not in self.routes:
@@ -248,7 +276,7 @@ class Connector:
             scope = bridge.SCOPES.get(bridge.SCOPE)
             reply["result"]["instructions"] = (
                 (f"Repoz.AI: {scope['label']}. Start with the {scope['skill']} skill. " if scope else "Repoz migration tools. ")
-                + "If tools beyond the file helpers are missing, call repoz_status: it says what to fix.")
+                + "If tools beyond the file helpers are missing, call repoz_status: it says what to fix. Do not migrate by hand instead.")
             return reply
         if method == "tools/list":
             return {"jsonrpc": "2.0", "id": mid, "result": {"tools": self.tools()}}
@@ -285,9 +313,70 @@ def setup() -> int:
     if not key:
         print("No key given; nothing was saved.", file=sys.stderr)
         return 1
+    if not key.isascii() or not key.isprintable() or " " in key:
+        print("That is not a whole key, so nothing was saved. In some Windows terminals Ctrl+V does not paste here: use a "
+              "right-click, or Shift+Insert.", file=sys.stderr)
+        return 1
+    answer = key_answer(url, key)
+    if answer == "refused":
+        print("The server refused this key, so nothing was saved. Check that you pasted the whole key and that it is the one "
+              "you were given. A new key: contact@repoz.ai.", file=sys.stderr)
+        return 1
     save_client(url, key)
-    print(f"Saved in {bridge.repoz_home()}, readable only by you. Restart your assistant, then ask it to run repoz_status.")
+    print(f"Saved in {bridge.repoz_home()}, readable only by you. "
+          + ("The server accepts the key." if answer == "accepted" else f"The key could not be checked now ({answer})."))
+    if not python3_works():
+        python3_help()
+    print("Restart your assistant, then ask it: Run the Repoz set-up check.")
     return 0
+
+
+def key_answer(url: str, key: str) -> str:
+    """accepted, refused, or why it could not be asked. The key goes only to the address the person has just typed."""
+    req = urllib.request.Request(url + "/hub/whoami", headers={"Authorization": f"Bearer {key}"})
+    try:
+        with bridge.OPENER.open(req, timeout=LIST_TIMEOUT) as r:
+            return "accepted" if r.status == 200 else f"it answered {r.status}"
+    except urllib.error.HTTPError as e:
+        return "refused" if e.code == 401 else f"it answered {e.code}"
+    except OSError as e:
+        return f"not reachable: {getattr(e, 'reason', None) or type(e).__name__}"
+
+
+def python3_works() -> bool:
+    """Assistants start this connector and the guard as `python3`. On Windows that name is often missing, or is the
+    Microsoft Store's placeholder, which starts nothing."""
+    found = shutil.which("python3")
+    if not found:
+        return False
+    try:
+        r = subprocess.run([found, "-c", "import sys; print(sys.version_info >= (3, 10))"], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return r.returncode == 0 and r.stdout.strip() == "True"
+
+
+def python3_help(windows: bool = os.name == "nt", exe: str = "") -> None:
+    print("\nAssistants start Repoz with the command python3, which does not work on this computer (Python 3.10 or later is needed).")
+    this = Path(exe or getattr(sys, "_base_executable", "") or sys.executable)
+    copy = this.with_name("python3.exe")
+    if not windows or sys.version_info < (3, 10):
+        print("Install Python 3.10 or later so that python3 starts it, then run this set-up again.")
+        return
+    if not copy.exists():
+        if input(f"Make it work by copying {this.name} to {copy}? [y/N] ").strip().lower() not in ("y", "yes"):
+            print("Not changed. Repoz will not start until python3 works.")
+            return
+        try:
+            shutil.copy2(this, copy)
+        except OSError as e:
+            print(f"Could not write it ({type(e).__name__}). Run this set-up once as an administrator.")
+            return
+    if python3_works():
+        print("python3 works now.")
+    else:
+        print("python3 still starts something else. In Settings > Apps > Advanced app settings > App execution aliases, turn off "
+              "python3.exe, open a new terminal and check: python3 --version")
 
 
 def save_client(url: str, key: str) -> None:

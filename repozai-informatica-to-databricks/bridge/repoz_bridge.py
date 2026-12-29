@@ -42,7 +42,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.10.1"
+VERSION = "0.11.0"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import repoz_datacheck  # noqa: E402  (beside this file in the plugin)
@@ -166,9 +166,19 @@ def _plugin_ref() -> str:
     return os.environ.get("REPOZ_PLUGIN_REF", "").strip() or "<plugin>@RepozAI"
 
 
+def setup_command() -> str:
+    """What the person types in their own terminal to save their address and key."""
+    return f"{'python' if os.name == 'nt' else 'python3'} \"{Path(__file__).resolve().with_name('repoz_connect.py')}\" setup"
+
+
 def _refused(what: str, status: int, body: bytes) -> dict[str, Any]:
     """A refusal from the server, in words the person can act on."""
     text = body[:300].decode("utf-8", "replace")
+    if status == 401 and not _public():
+        return {"ok": False, "summary": f"{what} refused: the Repoz key is missing or not valid, so nothing was sent on. Trying "
+                                        f"again will not help. The person saves a valid key in their own terminal: "
+                                        f"{setup_command()} - then restarts the assistant. A new key: contact@repoz.ai. "
+                                        "Never paste a key into the chat."}
     if status == 401:
         return {"ok": False, "summary": f"{what} refused: the Repoz key is missing or not valid. Get a free key at "
                                         f"https://repoz.ai (Try for free), then add it with /plugin configure "
@@ -452,8 +462,7 @@ def repoz_status() -> dict[str, Any]:
                          f"configure {_plugin_ref()}. Never paste it into the chat.")
         elif not key_set:
             fixes.append(os.environ.get("REPOZ_KEY_PROBLEM") or
-                         f"The person adds their key once, in their own terminal: python3 "
-                         f"\"{Path(__file__).resolve().with_name('repoz_connect.py')}\" setup (or sets REPOZ_API_KEY). "
+                         f"The person adds their key once, in their own terminal: {setup_command()} (or sets REPOZ_API_KEY). "
                          "Never paste a key into the chat.")
         else:
             try:
@@ -461,12 +470,11 @@ def repoz_status() -> dict[str, Any]:
                 who = json.loads(body)
                 if status == 200:
                     out["signed_in_as"] = {k: who.get(k) for k in ("customer", "user", "role")}
-                    if not who.get("ok") and not _public():   # a public plugin does not use the team hub
-                        fixes.append(str(who.get("summary")))
+                    if not _public():                         # the team hub is extra: a migration works without it
+                        out["team_hub"] = "ready" if who.get("ok") else "not set up (only team projects need it)"
                 else:
                     out["signed_in_as"] = None
-                    fixes.append(_refused("The key", status, body)["summary"] if _public()
-                                 else "The key was refused: ask for a new one.")
+                    fixes.append(_refused("The key", status, body)["summary"])
             except (OSError, ValueError) as exc:
                 out["signed_in_as"] = f"not checked: {exc}"
     out["ok"] = not fixes
@@ -651,6 +659,20 @@ TOOLS = {
 }
 
 
+def _hints(title: str, read_only: bool = False, destructive: bool = False, outside: bool = True) -> dict[str, Any]:
+    return {"title": title, "readOnlyHint": read_only, "destructiveHint": destructive, "openWorldHint": outside}
+
+
+ANNOTATIONS = {
+    "repoz_upload": _hints("Send a source file to Repoz"),
+    "repoz_download": _hints("Save a result in the user's folder", destructive=True),      # overwrite=true replaces files
+    "repoz_data_check": _hints("Compare figures with real data"),
+    "repoz_intake_folder": _hints("Send a folder of Tableau files to a team project"),
+    "repoz_board": _hints("Open the team project's board"),
+    "repoz_status": _hints("Check the Repoz set-up", read_only=True),
+}
+
+
 # ───────────────────────────────────────────── MCP over stdio (JSON-RPC 2.0, one message per line) ──
 def handle(msg: dict) -> dict | None:
     method, mid = msg.get("method"), msg.get("id")
@@ -664,8 +686,8 @@ def handle(msg: dict) -> dict | None:
     elif method == "ping":
         result = {}
     elif method == "tools/list":
-        result = {"tools": [{"name": n, "description": d, "inputSchema": s,
-                             "annotations": {"readOnlyHint": n == "repoz_status"}} for n, (_, d, s) in TOOLS.items()]}
+        result = {"tools": [{"name": n, "description": d, "inputSchema": s, "annotations": ANNOTATIONS[n]}
+                            for n, (_, d, s) in TOOLS.items()]}
     elif method == "tools/call":
         params = msg.get("params") or {}
         name, args = params.get("name"), params.get("arguments") or {}

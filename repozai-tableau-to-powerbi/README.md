@@ -1,21 +1,95 @@
 # Repoz.AI: Tableau to Power BI
 
-Set-up and first steps are in the [main README](../README.md).
+Migrate Tableau workbooks to Power BI from inside your coding assistant. Repoz reads the workbook, shows you a plan, builds the Power BI
+project, checks each calculation against the original Tableau formula and tests the result before you get it.
+
+**Preview.** You need a Repoz address and key: contact@repoz.ai.
+
+## What you get
+
+A folder with a Power BI project (`.pbip`) you open in Power BI Desktop: the semantic model, the DAX measures, the report pages, a validation
+report and a test report. They say what was proven, on what, and what a person still has to check.
+
+It takes `.twb`, `.twbx`, `.tds` and `.tdsx` files.
+
+## Where it works
+
+| App | Works? |
+|---|---|
+| Claude Code, GitHub Copilot, Antigravity, Codex on your computer | Yes: they can start the plugin's connector |
+| A chat on a website, or Microsoft 365 Copilot | No: they can read the instructions but cannot start the connector, so nothing is migrated |
+
+This is a preview: tell us how it goes in your assistant.
+
+## Set up
+
+You need Python 3.10 or later that starts with the command `python3`. Nothing else is installed.
+
+**1. Install the plugin.** In Claude Code:
+
+```text
+/plugin marketplace add REPOZ-AI/repozai-plugins
+/plugin install repozai-tableau-to-powerbi@RepozAI
+```
+
+With Claude Code 2.1.275 or later, one line does both: `/plugin install repozai-tableau-to-powerbi --marketplace REPOZ-AI/repozai-plugins`.
+For the other assistants, see the [main README](../README.md).
+
+**2. Save your address and key**, in your own terminal and never in the chat:
+
+```bash
+git clone https://github.com/REPOZ-AI/repozai-plugins.git
+python3 repozai-plugins/repozai-tableau-to-powerbi/bridge/repoz_connect.py setup
+```
+
+On Windows, type `python` instead of `python3` here. Set-up checks the key with the server, and on Windows it can also make `python3` work.
+
+**3. Restart the assistant**, open the folder with your workbooks and ask: *"Run the Repoz set-up check."*
+
+## Examples
+
+| Ask | What happens |
+|---|---|
+| "Assess the Tableau files in this folder. Do not build anything." | Size, hard calculations, files that can share a model, and what needs a person |
+| "Migrate C:\Reports\Sales.twbx to Power BI." | It reads the workbook, shows a plan and waits for your OK |
+| "Go ahead with sample data." | It builds the model, calculations and report, tests them, shows the result and waits again |
+| "Which calculations were not proven, and why?" | The list from the validation report |
+| "Hand it over." | It saves the finished project in your folder |
+
+Give the file's path on your computer. A file attached to the chat has no path the plugin can read.
+
+## If it does not work
+
+| What you see | Do this |
+|---|---|
+| "The Repoz tools aren't available" | In your terminal, run `python3 --version`. It must show 3.10 or later. If not, run set-up again, then restart the assistant. In a website chat, move to a coding assistant |
+| `python3` opens the Microsoft Store, or says it was not found | Run set-up with `python` and answer yes when it offers to make `python3` work. If it still fails, turn off `python3.exe` under Settings > Apps > Advanced app settings > App execution aliases |
+| "The Repoz key is missing or not valid" | Run set-up again and paste the whole key. In some Windows terminals, paste with a right-click |
+| "Not reachable" | Check your internet connection, and that your company's network allows the Repoz address |
+| It asks for a `.tdsx` file | The workbook uses a published data source. Download it from Tableau Server or Cloud |
+
+Still stuck? Write to contact@repoz.ai with the assistant's name and the exact message. Never send your key.
+
+## Your data and your key
+
+- **Sent to Repoz:** the workbook's definition (its XML): names of tables and fields, formulas, connection names, custom SQL and layout. The migration
+  runs on the Repoz server you were given, over HTTPS.
+- **Not sent:** data extracts and images inside packaged files. Stored user names and passwords are removed first. Anything typed into a formula, a parameter or custom
+  SQL is part of the definition, so it is sent.
+- **Checks on real data** run on your computer with your own database access. Only the compared values are sent, and only for team projects.
+- **Your key** is saved in `~/.repoz/` on your computer and sent only to the Repoz address it was saved with.
+- Your assistant's own AI provider sees what the assistant reads, under your agreement with them. Repoz's server makes no AI calls.
+
+Privacy: https://repoz.ai/privacy
 
 ## What is inside
 
 | Part | What it does |
 |---|---|
 | Agents | `repoz-analyzer` reads and assesses, `repoz-migrator` builds, `repoz-tester` tests again independently and changes nothing. The plan and the hand-over always wait for you |
-| Skills | How to run a migration, translate calculations to DAX, choose visuals and report the evidence |
-| Connector (`bridge/`) | Runs on your computer. Holds your key, sends files to Repoz and saves the finished project |
-| Guard (`hooks/`) | Checks what the assistant is about to do before it does it |
-
-## Your data and your key
-
-- For Tableau files, only the workbook definition is sent. Data extracts and images stay on your computer, and stored credentials are removed first.
-- Checks on real data run on your computer, with your own database access. Only the compared values are sent.
-- Your key is kept in `~/.repoz/` and sent only to the Repoz address it was saved with, over HTTPS.
+| Skills | How to run a migration, check the reading of the workbook, translate calculations to DAX, choose visuals and report the evidence |
+| Connector (`bridge/`) | A Python program on your computer. Holds your key, sends files to Repoz and saves the finished project |
+| Guard (`hooks/`) | A Python program your assistant runs at the start of a session and before each tool call. It can refuse a call or ask you first |
 
 ## What the guard stops
 
@@ -39,6 +113,7 @@ In Antigravity, a call goes ahead if the guard itself cannot run, so make sure `
 
 ## Good to know
 
-- Reports need a person's look before use: the validation report lists what was proven and what to check.
-- The team features (shared projects, boards, reviews) work only if Repoz has set up a team hub for you.
+- Calculations are compared on generated test rows, not on your data. Compare the figures with Tableau before you publish.
+- Table calculations (running totals, ranks) depend on the sheet's layout, so they are built as the closest measure and marked for a person.
+- Team features (shared projects, boards, reviews) appear only if Repoz has set up a team hub for you.
 - After hand-over, Microsoft's Power BI skills can help with design and publishing (`microsoft/skills-for-fabric`).

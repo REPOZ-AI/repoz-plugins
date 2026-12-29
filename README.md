@@ -6,21 +6,24 @@ Migrate with Repoz from inside your coding assistant: Claude Code, GitHub Copilo
 plugin per migration; the main one is **Tableau to Power BI**. It reads the workbook, shows you a plan, builds the Power BI project, checks every calculation against the original Tableau formula and
 tests the result before you get it.
 
-**Preview, version 0.10.1.** You need a Repoz address and key: contact@repoz.ai.
+**Preview, version 0.11.0.** You need a Repoz address and key: contact@repoz.ai.
 
 ## Set up
 
 **1. Get this repository.** You need Python 3.10 or later, answering to `python3`. Nothing else has to be installed.
+On Windows, step 2 can make `python3` work.
 
 ```bash
-git clone https://github.com/REPOZ-AI/repoz-plugins.git
+git clone https://github.com/REPOZ-AI/repozai-plugins.git
 ```
 
 **2. Save your address and key**, in your own terminal, never in the assistant's chat:
 
 ```bash
-python3 repoz-plugins/repozai-tableau-to-powerbi/bridge/repoz_connect.py setup
+python3 repozai-plugins/repozai-tableau-to-powerbi/bridge/repoz_connect.py setup
 ```
+
+On Windows, type `python` instead of `python3` in this step. Set-up checks the key with the server before it saves anything.
 
 They are saved in `~/.repoz/` on your computer, readable only by you, and used by every assistant.
 
@@ -30,33 +33,36 @@ They are saved in `~/.repoz/` on your computer, readable only by you, and used b
 Claude Code:
 
 ```text
-/plugin marketplace add REPOZ-AI/repoz-plugins
+/plugin marketplace add REPOZ-AI/repozai-plugins
 /plugin install repozai-tableau-to-powerbi@RepozAI
 ```
 
 GitHub Copilot CLI:
 
 ```text
-copilot plugin marketplace add REPOZ-AI/repoz-plugins
+copilot plugin marketplace add REPOZ-AI/repozai-plugins
 copilot plugin install repozai-tableau-to-powerbi@RepozAI
 ```
 
 Antigravity:
 
 ```text
-agy plugin install ./repoz-plugins/repozai-tableau-to-powerbi
+agy plugin install ./repozai-plugins/repozai-tableau-to-powerbi
 ```
 
 Codex:
 
 ```text
-codex plugin marketplace add REPOZ-AI/repoz-plugins
+codex plugin marketplace add REPOZ-AI/repozai-plugins
 ```
 
 In Codex, then install the plugin from its plugin list and trust its hooks with `/hooks`: the safety guard does nothing before that. For the three
 agents, copy `repozai-tableau-to-powerbi/com.openai/agents/*.toml` to `~/.codex/agents/`.
 
 **4. Start a new session** in the folder with your workbooks and ask: *"Run the Repoz set-up check."*
+
+If the Repoz tools do not appear, see [If it does not work](repozai-tableau-to-powerbi/README.md#if-it-does-not-work). A chat on a website and
+Microsoft 365 Copilot cannot run these plugins.
 
 ## Use it
 
