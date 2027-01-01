@@ -58,8 +58,9 @@ Give the file's path on your computer. A file attached to the chat has no path t
 
 | What you see | Do this |
 |---|---|
-| "The RepozAI tools aren't available" | In your terminal, run `python3 --version`. It must show 3.10 or later. If not, install Python from python.org, then restart the assistant. In a website chat, move to a coding assistant |
+| "The RepozAI tools aren't available" | RepozAI needs Python 3.10 or later. On a Mac or Linux it finds one by itself, even if `python3` is older. If you have none, install it from python.org, then restart the assistant. On Windows, `python3 --version` must show 3.10 or later. In a website chat, move to a coding assistant |
 | `python3` opens the Microsoft Store, or says it was not found | Get the plugin's files (`git clone https://github.com/REPOZ-AI/repozai-plugins.git`), run `python repozai-plugins/repozai-tableau-to-powerbi/bridge/repoz_connect.py setup`, sign in, and answer yes when it offers to make `python3` work. If it still fails, turn off `python3.exe` under Settings > Apps > Advanced app settings > App execution aliases |
+| You want to sign out, or use another email | Ask the assistant: *"Sign out of RepozAI."* |
 | "Nobody is signed in", or the sign-in has ended | Ask the assistant: *"Sign in to RepozAI."* |
 | "Not reachable" | Check your internet connection, and that your company's network allows the RepozAI address |
 | It asks for a `.tdsx` file | The workbook uses a published data source. Download it from Tableau Server or Cloud |

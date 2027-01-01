@@ -1,7 +1,7 @@
 {
   "name": "repozai-informatica-to-databricks",
   "displayName": "RepozAI: Informatica PowerCenter to Databricks",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Migrate Informatica PowerCenter repository exports (.xml) to Databricks with RepozAI: Spark SQL for every transformation, notebooks and a Databricks Asset Bundle. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
   "author": {
     "name": "RepozAI",

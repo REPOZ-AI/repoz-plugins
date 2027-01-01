@@ -42,7 +42,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.13.0"
+VERSION = "0.13.1"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import repoz_datacheck  # noqa: E402  (beside this file in the plugin)
@@ -504,7 +504,8 @@ def repozai_status() -> dict[str, Any]:
                            "mode": "no hub (local engine)" if _local() else "hub", "saved_sign_in": key_set}
     fixes: list[str] = []
     if sys.version_info < (3, 10):
-        fixes.append("Python 3.10 or later is needed for the plugin's helpers.")
+        fixes.append(f"Python 3.10 or later is needed, and only {sys.version.split()[0]} was found: install it from "
+                     "https://www.python.org/downloads/, then restart the assistant.")
     guard = Path(__file__).resolve().parent.parent / "hooks" / "hooks.json"
     if _public():
         out["profile"] = "public plugin (free key from repoz.ai)"

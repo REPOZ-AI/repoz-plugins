@@ -1,7 +1,7 @@
 {
   "name": "repozai-alteryx-to-fabric",
   "displayName": "RepozAI: Alteryx to Microsoft Fabric",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Migrate Alteryx Designer workflows (.yxmd, .yxzp) to Microsoft Fabric with RepozAI: a PySpark notebook per workflow and a data pipeline that runs it. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
   "author": {
     "name": "RepozAI",

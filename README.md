@@ -6,7 +6,7 @@ Migrate with RepozAI from inside your coding assistant: Claude Code, GitHub Copi
 plugin per migration; the main one is **Tableau to Power BI**. It reads the workbook, shows you a plan, builds the Power BI project, checks every calculation against the original Tableau formula and
 tests the result before you get it.
 
-**Preview, version 0.13.0.** Sign in with your email. There is no key to ask for.
+**Preview, version 0.13.1.** Sign in with your email. There is no key to ask for.
 
 ## Set up
 
@@ -54,7 +54,8 @@ one-time code sent to it, check that the page shows the same code as your assist
 
 A new account has a free trial: **2 reports a day for 14 days**. Assessing a workbook is free, and so is working on a report you already started.
 
-The sign-in is saved in `~/.repoz/` on your computer, readable only by you, and used by every assistant. It lasts a year.
+The sign-in is saved in `~/.repoz/` on your computer, readable only by you, and used by every assistant. It lasts a year. To end it, ask:
+*"Sign out of RepozAI."*
 
 The Alteryx and Informatica plugins do not have this sign-in yet: write to contact@repoz.ai to use them.
 

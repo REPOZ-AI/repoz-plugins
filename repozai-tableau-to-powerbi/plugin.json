@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "repozai-tableau-to-powerbi",
-  "version": "0.13.0",
+  "version": "0.13.1",
   "description": "Migrate Tableau workbooks (.twb, .twbx) and data sources to Power BI projects (PBIP) with RepozAI's parsers, builders and checks. Every calculation is proven against the workbook's own Tableau formula on test rows; a validation report says what was proven and what needs a person.",
   "author": {
     "name": "RepozAI",

@@ -3,6 +3,7 @@
 
     python3 repoz_connect.py            what the plugin runs
     … --only <migration>                what each plugin adds: offer that migration's tools and take its files only
+    python3 repoz_connect.py signout    sign this computer out
     python3 repoz_connect.py setup      sign in from a terminal instead of from the assistant; --key: save an address and key
 
 Most people need no terminal: the assistant calls repozai_sign_in, the person opens the link it gives and signs in, and the key
@@ -39,6 +40,52 @@ import webbrowser
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
+
+NEEDS = (3, 10)
+RESTARTED = "REPOZ_PYTHON_RESTARTED"
+USUAL = ("/opt/homebrew/bin", "/usr/local/bin", "/Library/Frameworks/Python.framework/Versions/3.*/bin", "~/.local/bin",
+         "~/.pyenv/versions/3.*/bin", "/opt/local/bin", "/usr/bin")        # Homebrew, python.org, uv, pyenv, MacPorts, Linux
+
+
+def newer_python() -> str:
+    """A Python this connector can run on, newest first, or "": an app started from the Dock often sees only macOS's own 3.9.
+    Looked for by its versioned name in the PATH and where installers put it, never in the project or a relative folder."""
+    here = [Path(p).resolve() for p in (os.getcwd(), os.environ.get("CLAUDE_PROJECT_DIR", "")) if os.path.isabs(p)]
+    here = [p for p in here if p not in (Path("/"), Path.home())]
+    folders = [Path(p) for p in os.environ.get("PATH", "").split(os.pathsep) if os.path.isabs(p)]
+    for usual in USUAL:
+        full = Path(usual).expanduser()
+        folders += sorted(Path(full.anchor).glob(str(full.relative_to(full.anchor))), reverse=True)
+    for minor in range(19, NEEDS[1] - 1, -1):
+        for folder in dict.fromkeys(folders):
+            exe = folder / f"python3.{minor}"
+            if not os.access(exe, os.X_OK) or any(p == q or p in q.parents for p in here for q in (folder.resolve(), exe.resolve())):
+                continue
+            try:                                            # it must start, be what its name says, and have HTTPS
+                r = subprocess.run([str(exe), "-I", "-c", "import json, ssl, sys; print(*sys.version_info[:2])"], stdin=subprocess.DEVNULL,
+                                   capture_output=True, text=True, timeout=5)
+            except (OSError, subprocess.SubprocessError):
+                continue
+            if r.returncode == 0 and r.stdout.split() == ["3", str(minor)]:
+                return str(exe)
+    return ""
+
+
+def restart_on_newer_python() -> None:
+    """On an old Python, carry on as the same process on a newer one. Once only; without one, repozai_status says what to install."""
+    if sys.version_info >= NEEDS or os.name == "nt" or os.environ.get(RESTARTED):
+        return
+    found = newer_python()
+    if found:
+        os.environ[RESTARTED] = "1"
+        try:
+            os.execv(found, [found, str(Path(__file__).resolve()), *sys.argv[1:]])
+        except OSError:
+            pass
+
+
+if __name__ == "__main__":
+    restart_on_newer_python()                               # before anything is read or sent
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import repoz_bridge as bridge  # noqa: E402
@@ -189,6 +236,57 @@ SIGN_IN_TOOL = {
     "wants to go on. After they say they are done, call repozai_status.",
     "inputSchema": {"type": "object", "properties": {}},
     "annotations": {"title": "Sign in to RepozAI", "readOnlyHint": False, "destructiveHint": False, "openWorldHint": True}}
+SIGN_OUT_TOOL = {
+    "name": "repozai_sign_out", "description": "Sign this computer out of RepozAI: its saved access is ended and deleted, for every assistant on "
+    "it. Finished files and the account stay. Only when the person asks to sign out or to use another account.",
+    "inputSchema": {"type": "object", "properties": {}},
+    "annotations": {"title": "Sign out of RepozAI", "readOnlyHint": False, "destructiveHint": True, "openWorldHint": True}}
+
+
+def sign_out() -> dict:
+    """End the access saved on this computer, at the server and here. Deleted here even when the server cannot be asked."""
+    home = bridge.repoz_home()
+    try:
+        key = (home / "client.key").read_text(encoding="utf-8").strip()
+    except (OSError, ValueError):
+        key = ""
+    try:
+        base = str(json.loads((home / "client.json").read_text(encoding="utf-8"))["url"]).rstrip("/")
+    except (OSError, ValueError, KeyError, TypeError):
+        base = ""
+    told = ""
+    if key:
+        ended = False
+        if base and not bridge.address_problem(base):
+            req = urllib.request.Request(base + "/connect/end", data=b"{}", method="POST",
+                                         headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+            try:
+                with bridge.OPENER.open(req, timeout=LIST_TIMEOUT) as r:
+                    ended = json.loads(r.read(65536)).get("ended") is True
+            except urllib.error.HTTPError as e:
+                ended = e.code == 401                            # it was not valid any more
+            except (OSError, ValueError, AttributeError):
+                pass
+        told = "" if ended else (" The server did not confirm that the old access ended. If this computer is lost or shared, write to "
+                                 "contact@repoz.ai.")
+    try:
+        (home / "client.key").unlink(missing_ok=True)
+        if base == bridge.HOSTED:                               # another address was chosen by someone: it stays
+            (home / "client.json").unlink(missing_ok=True)
+    except OSError as e:
+        return {"ok": False, "summary": f"Not signed out: {home / 'client.key'} could not be deleted ({type(e).__name__}). Delete it by hand."}
+    os.environ.pop("REPOZ_KEY_PROBLEM", None)
+    if key and os.environ.get("REPOZ_API_KEY") == key:
+        del os.environ["REPOZ_API_KEY"]
+    if base == bridge.HOSTED and os.environ.get("REPOZ_TOOLS_URL", "").rstrip("/") == base:
+        os.environ.pop("REPOZ_TOOLS_URL", None)
+        os.environ.pop("REPOZ_KNOWLEDGE_URL", None)
+    if bridge._env("REPOZ_API_KEY"):
+        return {"ok": False, "summary": "Still signed in: REPOZ_API_KEY is set in this assistant's settings or environment. The person removes "
+                                        "it there, then restarts the assistant." + told}
+    if not key:
+        return {"ok": True, "summary": "Nobody was signed in on this computer."}
+    return {"ok": True, "summary": "Signed out on this computer." + told + " To use RepozAI again, call repozai_sign_in."}
 
 
 def _ask(url: str, body: dict) -> tuple[int, dict]:
@@ -286,6 +384,16 @@ class Connector:
                         f"Show the person this link and code: {going.url} - code {going.code}. They sign in in their browser, check that it "
                         "shows the same code, and choose Continue. The link works for 15 minutes. Then call repozai_status."})
 
+    def sign_out(self) -> dict:
+        if bridge._local():
+            return _result({"ok": False, "summary": "This set-up works without a RepozAI account."})
+        out = sign_out()
+        with self._list:
+            self.routes, self.remote_tools, self.problems, self.no_hub, self.sign_in_problem = {}, {}, {}, False, ""
+            self._connect()
+        self.send({"jsonrpc": "2.0", "method": "notifications/tools/list_changed"})
+        return _result(out)
+
     def _wait_for(self, going: SignIn) -> None:
         try:
             key, _ = going.wait()
@@ -341,7 +449,7 @@ class Connector:
                 self.refused += 1
                 continue
             name = RENAMED.get((remote.label, t["name"]), t["name"])
-            if name in bridge.TOOLS or name == SIGN_IN_TOOL["name"] or not offered(name):     # a server can never replace a tool of this machine
+            if name in bridge.TOOLS or name in (SIGN_IN_TOOL["name"], SIGN_OUT_TOOL["name"]) or not offered(name):     # a server can never replace a tool of this machine
                 continue
             self.routes[name] = (remote, t["name"])
             listed.append(described({**t, "name": name}))
@@ -364,7 +472,7 @@ class Connector:
         local = [{**t, "description": bridge.SCOPES[bridge.SCOPE]["upload"]} if bridge.SCOPE and t["name"] == "repozai_upload" else t
                  for t in local if offered(t["name"]) and not (self.no_hub and t["name"] in HUB_LOCAL)]
         if bridge.by_link() and not bridge._local():
-            local = [*local, SIGN_IN_TOOL]
+            local = [*local, SIGN_IN_TOOL, SIGN_OUT_TOOL]
         return local + [t for r in self.remotes for t in self.remote_tools.get(r.label, [])]
 
     def call(self, name: str, args: dict) -> dict:
@@ -372,6 +480,8 @@ class Connector:
             return _result({"ok": False, "summary": f"{name} is not part of this plugin ({bridge.SCOPES[bridge.SCOPE]['label']})."})
         if name == "repozai_sign_in" and bridge.by_link():
             return self.sign_in()
+        if name == "repozai_sign_out" and bridge.by_link():
+            return self.sign_out()
         if name != "repozai_status" and not bridge._local() and not bridge.configured():
             return _result({"ok": False, "summary": bridge.nobody()})
         if name in bridge.TOOLS:
@@ -517,7 +627,7 @@ def python3_works() -> bool:
         r = subprocess.run([found, "-c", "import sys; print(sys.version_info >= (3, 10))"], capture_output=True, text=True, timeout=30)
     except (OSError, subprocess.SubprocessError):
         return False
-    return r.returncode == 0 and r.stdout.strip() == "True"
+    return r.returncode == 0 and (r.stdout.strip() == "True" or os.name != "nt" and bool(newer_python()))
 
 
 def python3_help(windows: bool = os.name == "nt", exe: str = "") -> None:
@@ -558,9 +668,13 @@ def save_client(url: str, key: str) -> None:
 def main() -> int:
     if sys.argv[1:] in (["setup"], ["setup", "--key"]):
         return setup(by_key="--key" in sys.argv)
+    if sys.argv[1:] == ["signout"]:
+        out = sign_out()
+        print(out["summary"].replace("call repozai_sign_in", 'ask your assistant: Sign in to RepozAI'))
+        return 0 if out["ok"] else 1
     if sys.argv[1:]:
         if len(sys.argv) != 3 or sys.argv[1] != "--only" or sys.argv[2] not in bridge.SCOPES:
-            print(f"usage: repoz_connect.py [setup [--key] | --only {{{'|'.join(bridge.SCOPES)}}}]", file=sys.stderr)
+            print(f"usage: repoz_connect.py [setup [--key] | signout | --only {{{'|'.join(bridge.SCOPES)}}}]", file=sys.stderr)
             return 2
         bridge.SCOPE = sys.argv[2]
     bridge.load_client()

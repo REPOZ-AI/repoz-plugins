@@ -226,6 +226,7 @@ authoring skills; this one is for migrating from Tableau. Who owns what:
 - *"needs '…' first"*: a tool was called out of order. Run the stage it names.
 - A tool keeps failing the same way: do not call it a third time unchanged. Tell the user what it says.
 - *"nobody is signed in"* or *"the sign-in has ended"*: call `repozai_sign_in`, show the link and code, and go on when the user has signed in.
+- The user asks to sign out or to use another account: `repozai_sign_out`, then `repozai_sign_in` if they want to go on. Never sign out unasked.
 - *"not reachable"*: nothing you can fix. Pass on the message and wait for the user.
 - *"did not answer in time"* or *"closed the connection"*: the step may have finished. Call the next read-only tool
   (`repozai_model_lookup`, `repozai_calc_batch`) to see where the session is before repeating anything.
