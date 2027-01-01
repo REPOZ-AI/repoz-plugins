@@ -3,7 +3,7 @@
 Migrate Tableau workbooks to Power BI from inside your coding assistant. RepozAI reads the workbook, shows you a plan, builds the Power BI
 project, checks each calculation against the original Tableau formula and tests the result before you get it.
 
-**Preview.** You need a RepozAI key: from your company, or from contact@repoz.ai.
+**Preview.** Sign in with your email. There is no key to ask for.
 
 ## What you get
 
@@ -35,16 +35,10 @@ You need Python 3.10 or later that starts with the command `python3`. Nothing el
 With Claude Code 2.1.275 or later, one line does both: `/plugin install repozai-tableau-to-powerbi --marketplace REPOZ-AI/repozai-plugins`.
 For the other assistants, see the [main README](../README.md).
 
-**2. Save your key.** You need a RepozAI key: ask your company, or write to contact@repoz.ai. Save it in your own terminal, never in the chat:
+**2. Sign in.** Restart the assistant and ask it: *"Sign in to RepozAI."* It gives you a link and a code. Open the link, enter your email and the
+one-time code sent to it, check that the page shows the same code as your assistant, and choose **Continue**. There is no password and no key.
 
-```bash
-git clone https://github.com/REPOZ-AI/repozai-plugins.git
-python3 repozai-plugins/repozai-tableau-to-powerbi/bridge/repoz_connect.py setup
-```
-
-It asks for two things: the address, `https://mcp.repoz.ai`, and your key, which is not shown as you paste it.
-
-On Windows, type `python` instead of `python3` here. Set-up checks the key with the server, and on Windows it can also make `python3` work.
+A new account has a free trial: **2 reports a day for 14 days**. Assessing a workbook is free, and so is working on a report you already started.
 
 **3. Restart the assistant**, open the folder with your workbooks and ask: *"Run the RepozAI set-up check."*
 
@@ -64,22 +58,22 @@ Give the file's path on your computer. A file attached to the chat has no path t
 
 | What you see | Do this |
 |---|---|
-| "The RepozAI tools aren't available" | In your terminal, run `python3 --version`. It must show 3.10 or later. If not, run set-up again, then restart the assistant. In a website chat, move to a coding assistant |
-| `python3` opens the Microsoft Store, or says it was not found | Run set-up with `python` and answer yes when it offers to make `python3` work. If it still fails, turn off `python3.exe` under Settings > Apps > Advanced app settings > App execution aliases |
-| "The RepozAI key is missing or not valid" | Run set-up again and paste the whole key. In some Windows terminals, paste with a right-click |
+| "The RepozAI tools aren't available" | In your terminal, run `python3 --version`. It must show 3.10 or later. If not, install Python from python.org, then restart the assistant. In a website chat, move to a coding assistant |
+| `python3` opens the Microsoft Store, or says it was not found | Get the plugin's files (`git clone https://github.com/REPOZ-AI/repozai-plugins.git`), run `python repozai-plugins/repozai-tableau-to-powerbi/bridge/repoz_connect.py setup`, sign in, and answer yes when it offers to make `python3` work. If it still fails, turn off `python3.exe` under Settings > Apps > Advanced app settings > App execution aliases |
+| "Nobody is signed in", or the sign-in has ended | Ask the assistant: *"Sign in to RepozAI."* |
 | "Not reachable" | Check your internet connection, and that your company's network allows the RepozAI address |
 | It asks for a `.tdsx` file | The workbook uses a published data source. Download it from Tableau Server or Cloud |
 
-Still stuck? Write to contact@repoz.ai with the assistant's name and the exact message. Never send your key.
+Still stuck? Write to contact@repoz.ai with the assistant's name and the exact message.
 
-## Your data and your key
+## Your data and your sign-in
 
 - **Sent to RepozAI:** the workbook's definition (its XML): names of tables and fields, formulas, connection names, custom SQL and layout. The migration
   runs on the RepozAI server you were given, over HTTPS.
 - **Not sent:** data extracts and images inside packaged files. Stored user names and passwords are removed first. Anything typed into a formula, a parameter or custom
   SQL is part of the definition, so it is sent.
 - **Checks on real data** run on your computer with your own database access. Only the compared values are sent, and only for team projects.
-- **Your key** is saved in `~/.repoz/` on your computer and sent only to the RepozAI address it was saved with.
+- **Your sign-in** is saved in `~/.repoz/` on your computer and sent only to the RepozAI address it was made with. RepozAI gets your email address, never a password.
 - Your assistant's own AI provider sees what the assistant reads, under your agreement with them. RepozAI's server makes no AI calls.
 
 Privacy: https://repoz.ai/privacy
@@ -90,7 +84,7 @@ Privacy: https://repoz.ai/privacy
 |---|---|
 | Agents | `repozai-analyzer` reads and assesses, `repozai-migrator` builds, `repozai-tester` tests again independently and changes nothing. The plan and the hand-over always wait for you |
 | Skills | How to run a migration, check the reading of the workbook, translate calculations to DAX, choose visuals and report the evidence |
-| Connector (`bridge/`) | A Python program on your computer. Holds your key, sends files to RepozAI and saves the finished project |
+| Connector (`bridge/`) | A Python program on your computer. Holds your sign-in, sends files to RepozAI and saves the finished project |
 | Guard (`hooks/`) | A Python program your assistant runs at the start of a session and before each tool call. It can refuse a call or ask you first |
 
 ## What the guard stops

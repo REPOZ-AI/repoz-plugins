@@ -2,7 +2,7 @@
 
 Migrate Informatica PowerCenter repository exports (.xml) to Databricks with RepozAI: Spark SQL for every transformation, notebooks and a Databricks Asset Bundle. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.
 
-Set-up is in the [main README](../README.md): one address and one key for all RepozAI plugins. Then install `repozai-informatica-to-databricks`, start a new session
+Set-up is in the [main README](../README.md). This plugin has no browser sign-in yet: write to contact@repoz.ai for access. Then install `repozai-informatica-to-databricks`, start a new session
 in the folder with your files and ask: *"Migrate wf_orders.xml to Databricks."*
 
 | | |

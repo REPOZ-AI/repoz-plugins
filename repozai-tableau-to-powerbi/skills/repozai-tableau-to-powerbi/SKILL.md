@@ -32,7 +32,7 @@ Look for `repozai_tableau_inspect` among your tools (if your assistant loads too
 |---|---|---|
 | `repozai_tableau_inspect` | Ready | Go to step 0 |
 | `repozai_sign_in`, and `repozai_status` says nobody is signed in | A new installation | Call `repozai_sign_in`, then show the user its link and code. They sign in in their browser, check the code and choose Continue. When they say it is done, call `repozai_status` |
-| Only file helpers such as `repozai_upload` and `repozai_status` | The connector runs but the server or key does not answer | Call `repozai_status` once and pass on its `fixes` word for word |
+| Only file helpers such as `repozai_upload` and `repozai_status` | The connector runs but the server or the sign-in does not answer | Call `repozai_status` once and pass on its `fixes` word for word |
 | No `repozai_` tool at all | The connector did not start, or this app cannot run it | See below |
 
 **No `repozai_` tool at all.** The connector is a small program on the user's computer. Coding assistants (Claude Code, GitHub
@@ -91,7 +91,7 @@ Large files never go through the conversation: the tools work on **artifact ids*
 
 - Call `repozai_upload` with the file's **full path**. It removes data extracts and credentials before upload and returns the id.
 - A file attached to the chat has no path the tool can use: ask where it is saved on the user's computer.
-- *The key is missing or not valid*: stop and pass on what it says. Another try, another file or a review tool gives the same answer.
+- *Nobody is signed in, or the sign-in has ended*: call `repozai_sign_in` and show its link. Another try, another file or a review tool gives the same answer.
 
 ### 1. Read the workbook: `repozai_tableau_inspect(artifact_id)`
 
@@ -225,7 +225,8 @@ authoring skills; this one is for migrating from Tableau. Who owns what:
 
 - *"needs '…' first"*: a tool was called out of order. Run the stage it names.
 - A tool keeps failing the same way: do not call it a third time unchanged. Tell the user what it says.
-- *"the RepozAI key is missing or not valid"*, *"not reachable"*: nothing you can fix. Pass on the message and wait for the user.
+- *"nobody is signed in"* or *"the sign-in has ended"*: call `repozai_sign_in`, show the link and code, and go on when the user has signed in.
+- *"not reachable"*: nothing you can fix. Pass on the message and wait for the user.
 - *"did not answer in time"* or *"closed the connection"*: the step may have finished. Call the next read-only tool
   (`repozai_model_lookup`, `repozai_calc_batch`) to see where the session is before repeating anything.
 - *"trial reports are used"* or *"trial ended"*: a limit of the user's account, not a fault. Pass on the message. Assessing and finishing

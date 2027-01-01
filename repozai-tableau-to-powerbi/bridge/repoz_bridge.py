@@ -42,7 +42,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.12.0"
+VERSION = "0.13.0"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import repoz_datacheck  # noqa: E402  (beside this file in the plugin)
@@ -168,11 +168,10 @@ def by_link() -> bool:
 
 def nobody() -> str:
     """What to do when nobody is signed in."""
-    company = f"With a key from their company, the person saves it once in their own terminal: {setup_command()}."
     if not by_link():
-        return f"No RepozAI key is saved on this computer. {company} A key: contact@repoz.ai. Never paste a key into the chat."
-    return ("Nobody is signed in. Call repozai_sign_in and show the person its link: they sign in or make a free account in the browser. "
-            f"{company} Never paste a key into the chat.")
+        return ("No RepozAI key is saved on this computer. The person saves it once in their own terminal: "
+                f"{setup_command()} --key. A key: contact@repoz.ai. Never paste a key into the chat.")
+    return "Nobody is signed in. Call repozai_sign_in and show the person its link: they sign in or make a free account in the browser."
 
 
 def configured() -> bool:
@@ -203,18 +202,20 @@ def _plugin_ref() -> str:
 
 
 def setup_command() -> str:
-    """What the person types in their own terminal to save their address and key."""
+    """What the person types in their own terminal to sign in there (with --key: to save an address and key)."""
     return f"{'python' if os.name == 'nt' else 'python3'} \"{Path(__file__).resolve().with_name('repoz_connect.py')}\" setup"
 
 
 def _refused(what: str, status: int, body: bytes) -> dict[str, Any]:
     """A refusal from the server, in words the person can act on."""
     text = body[:300].decode("utf-8", "replace")
+    if status == 401 and by_link():
+        return {"ok": False, "summary": f"{what} refused: nobody is signed in on this computer, or the sign-in has ended, so nothing was "
+                                        "sent on. Trying again will not help. Call repozai_sign_in and show the person its link."}
     if status == 401 and not _public():
         return {"ok": False, "summary": f"{what} refused: the RepozAI key is missing or not valid, so nothing was sent on. Trying "
-                                        f"again will not help. {'With no key: call repozai_sign_in and show the person its link. ' if by_link() else ''}"
-                                        f"With a key from their company, the person saves it in their own terminal: "
-                                        f"{setup_command()} - then restarts the assistant. A new key: contact@repoz.ai. "
+                                        f"again will not help. The person saves their key in their own terminal: "
+                                        f"{setup_command()} --key - then restarts the assistant. A new key: contact@repoz.ai. "
                                         "Never paste a key into the chat."}
     if status == 401:
         return {"ok": False, "summary": f"{what} refused: the RepozAI key is missing or not valid. Get a free key at "
@@ -500,7 +501,7 @@ def repozai_status() -> dict[str, Any]:
     key = os.environ.get("REPOZ_API_KEY", "").strip()
     key_set = bool(key) and not key.startswith("${")
     out: dict[str, Any] = {"bridge": VERSION, "python": sys.version.split()[0],
-                           "mode": "no hub (local engine)" if _local() else "hub", "api_key": "set" if key_set else "not set"}
+                           "mode": "no hub (local engine)" if _local() else "hub", "saved_sign_in": key_set}
     fixes: list[str] = []
     if sys.version_info < (3, 10):
         fixes.append("Python 3.10 or later is needed for the plugin's helpers.")
@@ -556,7 +557,7 @@ def repozai_status() -> dict[str, Any]:
                         out["team_hub"] = "ready" if who.get("ok") else "not set up (only team projects need it)"
                 else:
                     out["signed_in_as"] = None
-                    fixes.append(_refused("The key", status, body)["summary"])
+                    fixes.append(_refused("The saved sign-in", status, body)["summary"])
             except (OSError, ValueError) as exc:
                 out["signed_in_as"] = f"not checked: {exc}"
     out["ok"] = not fixes

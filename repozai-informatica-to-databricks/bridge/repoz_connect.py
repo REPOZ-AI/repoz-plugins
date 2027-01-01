@@ -3,7 +3,7 @@
 
     python3 repoz_connect.py            what the plugin runs
     … --only <migration>                what each plugin adds: offer that migration's tools and take its files only
-    python3 repoz_connect.py setup      a person's one-time set-up in their own terminal: sign in by link, or address and key
+    python3 repoz_connect.py setup      sign in from a terminal instead of from the assistant; --key: save an address and key
 
 Most people need no terminal: the assistant calls repozai_sign_in, the person opens the link it gives and signs in, and the key
 arrives here by itself. It never passes through the assistant.
@@ -151,8 +151,7 @@ class Remote:
 
     def _words(self, e: urllib.error.HTTPError) -> str:
         if e.code == 401:
-            return (f"RepozAI {self.label} refused the key: it is missing or not valid. The person runs the connector's set-up "
-                    "in their own terminal (repozai_status says how). Never paste a key into the chat.")
+            return bridge._refused(f"RepozAI {self.label}", 401, b"")["summary"]
         if e.code == 429:
             wait = e.headers.get("Retry-After")
             return f"RepozAI {self.label} is limiting requests" + (f"; try again in {wait} seconds." if wait else "; wait a minute.")
@@ -187,7 +186,7 @@ SIGN_IN_TOOL = {
     "name": "repozai_sign_in", "description": "Connect this computer to the person's RepozAI account, or make one with a free trial. Returns a "
     "link and a code, and opens the link in their browser when it can: show the person both. They sign in there; nothing is typed into "
     "the chat, and the connection is saved on this computer by itself. Call it when repozai_status says nobody is signed in and the person "
-    "has no RepozAI key. After they say they are done, call repozai_status.",
+    "wants to go on. After they say they are done, call repozai_status.",
     "inputSchema": {"type": "object", "properties": {}},
     "annotations": {"title": "Sign in to RepozAI", "readOnlyHint": False, "destructiveHint": False, "openWorldHint": True}}
 
@@ -219,7 +218,7 @@ class SignIn:
         except OSError as e:
             raise RemoteError(f"RepozAI is not reachable at {base} ({getattr(e, 'reason', None) or type(e).__name__}).") from None
         if status in (401, 404):
-            raise RemoteError(f"This RepozAI server has no sign-in by link. Use a key instead: {bridge.setup_command()}")
+            raise RemoteError("Sign-in is switched off on this RepozAI server now. Try again later, or write to contact@repoz.ai.")
         self.code, self.url, self._secret = str(a.get("code")), str(a.get("url")), str(a.get("device_code"))
         # The person is sent only to the server asked, with a code of the right shape: nothing else a server says is shown.
         if status != 200 or not re.fullmatch(r"[A-Z]{4}-[A-Z]{4}", self.code) or self.url != f"{base}/connect?code={self.code}":
@@ -445,14 +444,14 @@ def _result(out: dict[str, Any]) -> dict:
     return {"content": [{"type": "text", "text": json.dumps(out, default=str)}], "structuredContent": out, "isError": False}
 
 
-def setup() -> int:
+def setup(by_key: bool = False) -> int:
     """Asked for and typed by the person, in their terminal. The key is never shown, logged or put on a command line."""
     if not sys.stdin.isatty():
-        print("Run this yourself in a terminal: it asks for your key, which must not pass through an assistant.", file=sys.stderr)
+        print("Run this yourself in a terminal: signing in is for the person, not for an assistant.", file=sys.stderr)
         return 2
-    url = input("Press Enter to sign in with your browser, or type the RepozAI address you were given (https://…): ").strip().rstrip("/")
-    if not url:
+    if not by_key:
         return setup_by_link()
+    url = input(f"RepozAI address (Enter for {bridge.HOSTED}): ").strip().rstrip("/") or bridge.HOSTED
     problem = bridge.address_problem(url)
     if problem:
         print(problem, file=sys.stderr)
@@ -557,11 +556,11 @@ def save_client(url: str, key: str) -> None:
 
 
 def main() -> int:
-    if sys.argv[1:] == ["setup"]:
-        return setup()
+    if sys.argv[1:] in (["setup"], ["setup", "--key"]):
+        return setup(by_key="--key" in sys.argv)
     if sys.argv[1:]:
         if len(sys.argv) != 3 or sys.argv[1] != "--only" or sys.argv[2] not in bridge.SCOPES:
-            print(f"usage: repoz_connect.py [setup | --only {{{'|'.join(bridge.SCOPES)}}}]", file=sys.stderr)
+            print(f"usage: repoz_connect.py [setup [--key] | --only {{{'|'.join(bridge.SCOPES)}}}]", file=sys.stderr)
             return 2
         bridge.SCOPE = sys.argv[2]
     bridge.load_client()

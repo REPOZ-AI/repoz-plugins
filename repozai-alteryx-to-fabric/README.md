@@ -2,7 +2,7 @@
 
 Migrate Alteryx Designer workflows (.yxmd, .yxzp) to Microsoft Fabric with RepozAI: a PySpark notebook per workflow and a data pipeline that runs it. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.
 
-Set-up is in the [main README](../README.md): one address and one key for all RepozAI plugins. Then install `repozai-alteryx-to-fabric`, start a new session
+Set-up is in the [main README](../README.md). This plugin has no browser sign-in yet: write to contact@repoz.ai for access. Then install `repozai-alteryx-to-fabric`, start a new session
 in the folder with your files and ask: *"Migrate Orders.yxmd to Fabric."*
 
 | | |
