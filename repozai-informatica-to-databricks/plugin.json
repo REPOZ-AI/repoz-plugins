@@ -1,10 +1,10 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "repozai-informatica-to-databricks",
-  "version": "0.11.1",
-  "description": "Migrate Informatica PowerCenter repository exports (.xml) to Databricks with Repoz: Spark SQL for every transformation, notebooks and a Databricks Asset Bundle. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
+  "version": "0.12.0",
+  "description": "Migrate Informatica PowerCenter repository exports (.xml) to Databricks with RepozAI: Spark SQL for every transformation, notebooks and a Databricks Asset Bundle. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
   "author": {
-    "name": "Repoz.AI",
+    "name": "RepozAI",
     "email": "contact@repoz.ai",
     "url": "https://repoz.ai"
   },
@@ -24,8 +24,8 @@
       "interface": {
         "displayName": "Informatica to Databricks",
         "shortDescription": "PowerCenter to Databricks",
-        "longDescription": "Migrate Informatica PowerCenter repository exports (.xml) to Databricks with Repoz: Spark SQL for every transformation, notebooks and a Databricks Asset Bundle. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
-        "developerName": "Repoz.AI",
+        "longDescription": "Migrate Informatica PowerCenter repository exports (.xml) to Databricks with RepozAI: Spark SQL for every transformation, notebooks and a Databricks Asset Bundle. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
+        "developerName": "RepozAI",
         "category": "Productivity",
         "websiteURL": "https://repoz.ai",
         "brandColor": "#007EE6",

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Repoz data check (gate G4): the plugin helper that validates a migrated item against real data, on the developer's
+"""RepozAI data check (gate G4): the plugin helper that validates a migrated item against real data, on the developer's
 machine, with the developer's own access. Data validation runs only here, never in the hub or a worker.
 
     1. ask the hub (or, with no hub, the local engine) for the item's checks: a DAX query per check for the deployed

@@ -1,5 +1,5 @@
 {
-  "repoz-guard": {
+  "repozai-guard": {
     "enabled": true,
     "PreToolUse": [
       {

@@ -26,7 +26,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "mcp__.*repoz-informatica.*",
+        "matcher": "mcp__.*repozai-informatica.*",
         "hooks": [
           {
             "type": "command",

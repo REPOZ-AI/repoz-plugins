@@ -1,8 +1,8 @@
-# Repoz.AI: Informatica PowerCenter to Databricks
+# RepozAI: Informatica PowerCenter to Databricks
 
-Migrate Informatica PowerCenter repository exports (.xml) to Databricks with Repoz: Spark SQL for every transformation, notebooks and a Databricks Asset Bundle. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.
+Migrate Informatica PowerCenter repository exports (.xml) to Databricks with RepozAI: Spark SQL for every transformation, notebooks and a Databricks Asset Bundle. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.
 
-Set-up is in the [main README](../README.md): one address and one key for all Repoz plugins. Then install `repozai-informatica-to-databricks`, start a new session
+Set-up is in the [main README](../README.md): one address and one key for all RepozAI plugins. Then install `repozai-informatica-to-databricks`, start a new session
 in the folder with your files and ask: *"Migrate wf_orders.xml to Databricks."*
 
 | | |
@@ -12,10 +12,10 @@ in the folder with your files and ask: *"Migrate wf_orders.xml to Databricks."*
 | Leaves your computer | Only the export XML and parameter files, with stored passwords removed. Data files stay with you |
 | Waits for you | Before it hands the result over, and for anything it will not guess |
 
-**Preview.** The conversion rules are tested, but this plugin has not yet been used on a live project from an assistant. Where Repoz's server cannot run
+**Preview.** The conversion rules are tested, but this plugin has not yet been used on a live project from an assistant. Where RepozAI's server cannot run
 Spark, the result says `not_executed`: converted and checked, but not run. Test it in your own workspace before you use it.
 
-The same guard as Repoz's other plugins checks what the assistant does: no credentials, no deploying from your computer, no data sent
+The same guard as RepozAI's other plugins checks what the assistant does: no credentials, no deploying from your computer, no data sent
 elsewhere.
 
 Help: contact@repoz.ai

@@ -1,23 +1,23 @@
 {
   "name": "RepozAI",
-  "description": "Repoz migration plugins for coding assistants, one per migration, from Repoz.AI",
+  "description": "RepozAI migration plugins for coding assistants, one per migration, from RepozAI",
   "owner": {
-    "name": "Repoz.AI",
+    "name": "RepozAI",
     "url": "https://repoz.ai"
   },
   "plugins": [
     {
       "name": "repozai-tableau-to-powerbi",
       "source": "./repozai-tableau-to-powerbi",
-      "displayName": "Repoz.AI: Tableau to Power BI",
+      "displayName": "RepozAI: Tableau to Power BI",
       "author": {
-        "name": "Repoz.AI",
+        "name": "RepozAI",
         "email": "contact@repoz.ai",
         "url": "https://repoz.ai"
       },
       "homepage": "https://repoz.ai",
-      "description": "Migrate Tableau workbooks to Power BI projects with Repoz's parsers, builders and checks; every calculation proven against the Tableau formula on test rows.",
-      "version": "0.11.1",
+      "description": "Migrate Tableau workbooks to Power BI projects with RepozAI's parsers, builders and checks; every calculation proven against the Tableau formula on test rows.",
+      "version": "0.12.0",
       "category": "migration",
       "tags": [
         "tableau",
@@ -30,15 +30,15 @@
     {
       "name": "repozai-alteryx-to-fabric",
       "source": "./repozai-alteryx-to-fabric",
-      "displayName": "Repoz.AI: Alteryx to Microsoft Fabric",
+      "displayName": "RepozAI: Alteryx to Microsoft Fabric",
       "author": {
-        "name": "Repoz.AI",
+        "name": "RepozAI",
         "email": "contact@repoz.ai",
         "url": "https://repoz.ai"
       },
       "homepage": "https://repoz.ai",
-      "description": "Migrate Alteryx Designer workflows (.yxmd, .yxzp) to Microsoft Fabric with Repoz: a PySpark notebook per workflow and a data pipeline that runs it. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
-      "version": "0.11.1",
+      "description": "Migrate Alteryx Designer workflows (.yxmd, .yxzp) to Microsoft Fabric with RepozAI: a PySpark notebook per workflow and a data pipeline that runs it. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
+      "version": "0.12.0",
       "category": "migration",
       "tags": [
         "alteryx",
@@ -54,15 +54,15 @@
     {
       "name": "repozai-informatica-to-databricks",
       "source": "./repozai-informatica-to-databricks",
-      "displayName": "Repoz.AI: Informatica PowerCenter to Databricks",
+      "displayName": "RepozAI: Informatica PowerCenter to Databricks",
       "author": {
-        "name": "Repoz.AI",
+        "name": "RepozAI",
         "email": "contact@repoz.ai",
         "url": "https://repoz.ai"
       },
       "homepage": "https://repoz.ai",
-      "description": "Migrate Informatica PowerCenter repository exports (.xml) to Databricks with Repoz: Spark SQL for every transformation, notebooks and a Databricks Asset Bundle. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
-      "version": "0.11.1",
+      "description": "Migrate Informatica PowerCenter repository exports (.xml) to Databricks with RepozAI: Spark SQL for every transformation, notebooks and a Databricks Asset Bundle. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
+      "version": "0.12.0",
       "category": "migration",
       "tags": [
         "informatica",

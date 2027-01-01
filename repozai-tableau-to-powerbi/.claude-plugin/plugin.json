@@ -1,10 +1,10 @@
 {
   "name": "repozai-tableau-to-powerbi",
-  "displayName": "Repoz.AI: Tableau to Power BI",
-  "version": "0.11.1",
-  "description": "Migrate Tableau workbooks (.twb, .twbx) and data sources to Power BI projects (PBIP) with Repoz's parsers, builders and checks. Every calculation is proven against the workbook's own Tableau formula on test rows; a validation report says what was proven and what needs a person.",
+  "displayName": "RepozAI: Tableau to Power BI",
+  "version": "0.12.0",
+  "description": "Migrate Tableau workbooks (.twb, .twbx) and data sources to Power BI projects (PBIP) with RepozAI's parsers, builders and checks. Every calculation is proven against the workbook's own Tableau formula on test rows; a validation report says what was proven and what needs a person.",
   "author": {
-    "name": "Repoz.AI",
+    "name": "RepozAI",
     "email": "contact@repoz.ai",
     "url": "https://repoz.ai"
   },
@@ -25,8 +25,8 @@
     "fabric"
   ],
   "agents": [
-    "./com.anthropic.claude-code/agents/repoz-analyzer.md",
-    "./com.anthropic.claude-code/agents/repoz-migrator.md",
-    "./com.anthropic.claude-code/agents/repoz-tester.md"
+    "./com.anthropic.claude-code/agents/repozai-analyzer.md",
+    "./com.anthropic.claude-code/agents/repozai-migrator.md",
+    "./com.anthropic.claude-code/agents/repozai-tester.md"
   ]
 }

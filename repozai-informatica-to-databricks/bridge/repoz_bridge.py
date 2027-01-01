@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Repoz Local Bridge: a small MCP server (stdio) that runs on the developer's machine, beside their assistant.
+"""RepozAI Local Bridge: a small MCP server (stdio) that runs on the developer's machine, beside their assistant.
 
-Why it exists: Repoz's tools run on Repoz's servers and cannot read the developer's files, and large
+Why it exists: RepozAI's tools run on RepozAI's servers and cannot read the developer's files, and large
 files must not travel through the model. The bridge moves files by handle:
 
-  repoz_upload(path)              a Tableau workbook or data source → Repoz, metadata only → an artifact id (a_…);
+  repozai_upload(path)              a Tableau workbook or data source → RepozAI, metadata only → an artifact id (a_…);
                                   also an ETL file: Alteryx workflows (.yxmd, .yxzp) or a PowerCenter export (.xml),
                                   or a .zip of them: only the workflow / export XML and parameter files are sent
-  repoz_download(artifact_id)     a finished project → the developer's folder (unzipped)
-  repoz_status()                  which Repoz servers it reaches, and the versions they report
-  repoz_data_check(item_id, …)    gate G4: the item's data checks with the person's own access (repoz_datacheck.py);
+  repozai_download(artifact_id)     a finished project → the developer's folder (unzipped)
+  repozai_status()                  which RepozAI servers it reaches, and the versions they report
+  repozai_data_check(item_id, …)    gate G4: the item's data checks with the person's own access (repoz_datacheck.py);
                                   only the values go to the hub
 
 What it never does: upload anything but Tableau files (.twb, .twbx, .tds, .tdsx) and the ETL files above; upload data
@@ -18,7 +18,7 @@ parameter files leave the machine); upload credentials stored in them (password 
 in connection strings and password lines in parameter files are removed, and the answer says how many); overwrite
 a folder unless asked.
 
-It holds no Repoz intellectual property, so it ships as readable code. Standard library only: no installs.
+It holds no RepozAI intellectual property, so it ships as readable code. Standard library only: no installs.
 
 No-hub mode (REPOZ_HUB_MODE=local): uploads go into the local engine's store (REPOZ_ENGINE_PYTHON -m
 repoz_hub.local), downloads come from it; nothing leaves the machine.
@@ -42,7 +42,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-VERSION = "0.11.1"
+VERSION = "0.12.0"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import repoz_datacheck  # noqa: E402  (beside this file in the plugin)
@@ -72,19 +72,19 @@ SAVED_TYPES = {".zip", ".md", ".pdf", ".json", ".csv", ".html", ".txt", ".twb", 
 # A plugin is for one migration: the connector is started with its name and takes only that migration's files.
 SCOPES = {
     "tableau-powerbi": {"files": set(TABLEAU), "label": "Tableau to Power BI", "skill": "repozai-tableau-to-powerbi",
-                        "upload": "Send a Tableau workbook (.twb, .twbx) or data source (.tds, .tdsx) from this machine to Repoz "
-                                  "and get its artifact id for repoz_tableau_inspect. Only the XML is sent: data extracts and "
+                        "upload": "Send a Tableau workbook (.twb, .twbx) or data source (.tds, .tdsx) from this machine to RepozAI "
+                                  "and get its artifact id for repozai_tableau_inspect. Only the XML is sent: data extracts and "
                                   "images stay here, and stored credentials are removed. A path may be relative to the project "
                                   "folder."},
     "alteryx-fabric": {"files": {".yxmd", ".yxwz", ".yxzp", ".zip"}, "label": "Alteryx to Microsoft Fabric",
                        "skill": "repozai-alteryx-to-fabric",
-                       "upload": "Send an Alteryx workflow (.yxmd, .yxzp, or a .zip of them) from this machine to Repoz and get its "
-                                 "artifact id for repoz_etl_migrate. Only the workflow XML is sent: data files stay here, and "
+                       "upload": "Send an Alteryx workflow (.yxmd, .yxzp, or a .zip of them) from this machine to RepozAI and get its "
+                                 "artifact id for repozai_etl_migrate. Only the workflow XML is sent: data files stay here, and "
                                  "stored credentials are removed. A path may be relative to the project folder."},
     "informatica-databricks": {"files": {".xml", ".zip"}, "label": "Informatica PowerCenter to Databricks",
                                "skill": "repozai-informatica-to-databricks",
-                               "upload": "Send a PowerCenter repository export (.xml, or a .zip of them) from this machine to Repoz "
-                                         "and get its artifact id for repoz_etl_migrate. Only the XML and parameter files are sent: "
+                               "upload": "Send a PowerCenter repository export (.xml, or a .zip of them) from this machine to RepozAI "
+                                         "and get its artifact id for repozai_etl_migrate. Only the XML and parameter files are sent: "
                                          "data files stay here, and stored credentials are removed. A path may be relative to the "
                                          "project folder."},
 }
@@ -108,7 +108,7 @@ def address_problem(url: str) -> str:
         return ""
     if u.scheme == "http" and u.hostname in ("127.0.0.1", "localhost", "::1"):
         return ""
-    return "The Repoz address must start with https:// (http:// only for this machine)."
+    return "The RepozAI address must start with https:// (http:// only for this machine)."
 
 
 def load_client() -> None:
@@ -150,12 +150,39 @@ OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 def auth_header(url: str) -> dict[str, str]:
-    """The key, only for a Repoz address over an encrypted connection (or this machine)."""
+    """The key, only for a RepozAI address over an encrypted connection (or this machine)."""
     key = _env("REPOZ_API_KEY")
     known = {urllib.parse.urlparse(u).netloc for u in (_tools_url(), _knowledge_url())}
     if key and not address_problem(url) and urllib.parse.urlparse(url).netloc in known:
         return {"Authorization": f"Bearer {key}"}
     return {}
+
+
+HOSTED = "https://mcp.repoz.ai"      # RepozAI's own server, where anyone can sign in
+
+
+def by_link() -> bool:
+    """Whether this plugin offers sign-in by link: a person's own account is for Tableau to Power BI."""
+    return SCOPE in ("", "tableau-powerbi") and not _public()
+
+
+def nobody() -> str:
+    """What to do when nobody is signed in."""
+    company = f"With a key from their company, the person saves it once in their own terminal: {setup_command()}."
+    if not by_link():
+        return f"No RepozAI key is saved on this computer. {company} A key: contact@repoz.ai. Never paste a key into the chat."
+    return ("Nobody is signed in. Call repozai_sign_in and show the person its link: they sign in or make a free account in the browser. "
+            f"{company} Never paste a key into the chat.")
+
+
+def configured() -> bool:
+    """Whether this computer was ever told where RepozAI is, or given a key. Until then nothing is contacted."""
+    return bool(_env("REPOZ_TOOLS_URL") or _env("REPOZ_API_KEY") or _env("REPOZ_KEY_PROBLEM"))
+
+
+def sign_in_address() -> str:
+    """Where a person signs in: the address they or their project chose, or RepozAI's own server."""
+    return (_env("REPOZ_TOOLS_URL") or HOSTED).rstrip("/")
 
 
 def _tools_url() -> str:
@@ -167,7 +194,7 @@ def _knowledge_url() -> str:
 
 
 def _public() -> bool:
-    """A public Repoz plugin (one per migration, free key from repoz.ai): no guard, no hub, a key per person."""
+    """A public RepozAI plugin (one per migration, free key from repoz.ai): no guard, no hub, a key per person."""
     return os.environ.get("REPOZ_BRIDGE_PROFILE", "").strip().lower() == "public"
 
 
@@ -184,12 +211,13 @@ def _refused(what: str, status: int, body: bytes) -> dict[str, Any]:
     """A refusal from the server, in words the person can act on."""
     text = body[:300].decode("utf-8", "replace")
     if status == 401 and not _public():
-        return {"ok": False, "summary": f"{what} refused: the Repoz key is missing or not valid, so nothing was sent on. Trying "
-                                        f"again will not help. The person saves a valid key in their own terminal: "
+        return {"ok": False, "summary": f"{what} refused: the RepozAI key is missing or not valid, so nothing was sent on. Trying "
+                                        f"again will not help. {'With no key: call repozai_sign_in and show the person its link. ' if by_link() else ''}"
+                                        f"With a key from their company, the person saves it in their own terminal: "
                                         f"{setup_command()} - then restarts the assistant. A new key: contact@repoz.ai. "
                                         "Never paste a key into the chat."}
     if status == 401:
-        return {"ok": False, "summary": f"{what} refused: the Repoz key is missing or not valid. Get a free key at "
+        return {"ok": False, "summary": f"{what} refused: the RepozAI key is missing or not valid. Get a free key at "
                                         f"https://repoz.ai (Try for free), then add it with /plugin configure "
                                         f"{_plugin_ref()}. Never paste a key into the chat."}
     if status in (402, 429):
@@ -332,7 +360,7 @@ def etl_metadata_only(path: Path) -> tuple[str, bytes, dict[str, int], str]:
 
 def _upload_etl(p: Path) -> dict[str, Any]:
     if _local():
-        return {"ok": False, "summary": "ETL migrations run on Repoz's tools server; local (no-hub) mode takes Tableau "
+        return {"ok": False, "summary": "ETL migrations run on RepozAI's tools server; local (no-hub) mode takes Tableau "
                                         "files only."}
     try:
         name, data, removed, kind = etl_metadata_only(p)
@@ -345,14 +373,14 @@ def _upload_etl(p: Path) -> dict[str, Any]:
     try:
         status, body, _ = _request(f"{_tools_url()}/artifacts?" + urllib.parse.urlencode({"name": name}), data)
     except OSError as exc:
-        return {"ok": False, "summary": f"Repoz's tools server is not reachable at {_tools_url()}: {exc}"}
+        return {"ok": False, "summary": f"RepozAI's tools server is not reachable at {_tools_url()}: {exc}"}
     if status != 200:
         return _refused("Upload", status, body)
     art = json.loads(body)
     left = f"; {removed['files_left_out']} other file(s) (data, assets) stayed on this machine" if removed["files_left_out"] else ""
     creds = f"; {removed['credentials_removed']} stored credential(s) removed" if removed["credentials_removed"] else ""
     return {"ok": True, "summary": f"Uploaded {name} as {art['id']} ({len(data):,} bytes{left}{creds}). Next: "
-                                   f"repoz_etl_migrate(artifact_id='{art['id']}', solution='{kind}').",
+                                   f"repozai_etl_migrate(artifact_id='{art['id']}', solution='{kind}').",
             "artifact_id": art["id"], "name": name, "bytes": len(data), "solution": kind, **removed}
 
 
@@ -375,16 +403,16 @@ def _engine(*args: str) -> dict[str, Any]:
 
 def _other_migration(p: Path) -> dict[str, Any]:
     return {"ok": False, "summary": f"This plugin is for {SCOPES[SCOPE]['label']} ({', '.join(sorted(SCOPES[SCOPE]['files']))}); "
-                                    f"{p.name} was not sent. Other migrations have their own Repoz plugins."}
+                                    f"{p.name} was not sent. Other migrations have their own RepozAI plugins."}
 
 
-def repoz_upload(path: str) -> dict[str, Any]:
+def repozai_upload(path: str) -> dict[str, Any]:
     p = _resolve(path)
     etl = p.suffix.lower() in ETL_SINGLE | ETL_ZIPS
     if p.suffix.lower() not in TABLEAU and not etl:
         return {"ok": False, "summary": f"Only Tableau workbooks and data sources ({', '.join(TABLEAU)}), Alteryx "
                                         "workflows (.yxmd, .yxzp), PowerCenter exports (.xml) or a .zip of them can be "
-                                        f"sent to Repoz; {p.name} was not sent."}
+                                        f"sent to RepozAI; {p.name} was not sent."}
     if SCOPE and p.suffix.lower() not in SCOPES[SCOPE]["files"]:
         return _other_migration(p)
     if not p.is_file():
@@ -394,8 +422,8 @@ def repoz_upload(path: str) -> dict[str, Any]:
     if _local():
         out = _engine("put", str(p))
         if out.get("ok"):
-            out["summary"] += (f" Next: repoz_intake_register(project_id, artifact_id='{out['artifact_id']}') "
-                               "(its repository path is its key), or repoz_tableau_inspect.")
+            out["summary"] += (f" Next: repozai_intake_register(project_id, artifact_id='{out['artifact_id']}') "
+                               "(its repository path is its key), or repozai_tableau_inspect.")
         return out
     try:
         name, data, removed = metadata_only(p)
@@ -406,7 +434,7 @@ def repoz_upload(path: str) -> dict[str, Any]:
     try:
         status, body, _ = _request(f"{_tools_url()}/artifacts?" + urllib.parse.urlencode({"name": name}), data)
     except OSError as exc:
-        return {"ok": False, "summary": f"Repoz's tools server is not reachable at {_tools_url()}: {exc}"}
+        return {"ok": False, "summary": f"RepozAI's tools server is not reachable at {_tools_url()}: {exc}"}
     if status != 200:
         return _refused("Upload", status, body)
     art = json.loads(body)
@@ -414,11 +442,11 @@ def repoz_upload(path: str) -> dict[str, Any]:
             if removed["files_left_out"] else "")
     creds = f"; {removed['credentials_removed']} stored credential(s) removed" if removed["credentials_removed"] else ""
     return {"ok": True, "summary": f"Uploaded {name} as {art['id']} ({len(data):,} bytes of workbook XML{left}{creds}). "
-                                   f"Next: repoz_tableau_inspect(artifact_id='{art['id']}').",
+                                   f"Next: repozai_tableau_inspect(artifact_id='{art['id']}').",
             "artifact_id": art["id"], "name": name, "bytes": len(data), **removed}
 
 
-def repoz_download(artifact_id: str, folder: str = "", overwrite: bool = False) -> dict[str, Any]:
+def repozai_download(artifact_id: str, folder: str = "", overwrite: bool = False) -> dict[str, Any]:
     if not re.fullmatch(r"a_[0-9a-f]{16}", artifact_id or ""):
         return {"ok": False, "summary": f"Not an artifact id: {artifact_id!r}"}
     if _local():
@@ -430,7 +458,7 @@ def repoz_download(artifact_id: str, folder: str = "", overwrite: bool = False) 
         try:
             status, body, headers = _request(f"{_tools_url()}/artifacts/{artifact_id}")
         except OSError as exc:
-            return {"ok": False, "summary": f"Repoz's tools server is not reachable at {_tools_url()}: {exc}"}
+            return {"ok": False, "summary": f"RepozAI's tools server is not reachable at {_tools_url()}: {exc}"}
         if status != 200:
             return {"ok": False, "summary": f"Download refused ({status})."}
         m = re.search(r'filename="?([^";]+)"?', headers.get("content-disposition",
@@ -467,7 +495,7 @@ def repoz_download(artifact_id: str, folder: str = "", overwrite: bool = False) 
             "path": str(dest), "files": files, "pbip": str(pbip[0]) if pbip else None}
 
 
-def repoz_status() -> dict[str, Any]:
+def repozai_status() -> dict[str, Any]:
     """The set-up check: what this machine reaches and how it is set up, with what to fix. Never shows a key."""
     key = os.environ.get("REPOZ_API_KEY", "").strip()
     key_set = bool(key) and not key.startswith("${")
@@ -494,30 +522,36 @@ def repoz_status() -> dict[str, Any]:
         out["local_engine"] = "ready" if ready else eng.get("summary")
         if not ready:
             fixes.append("Set REPOZ_ENGINE_PYTHON (and PYTHONPATH until the engine is packaged); see the README.")
+    elif not configured() and not _public():
+        fixes.append(nobody())
     else:
         out["tools_url"], out["knowledge_url"] = _tools_url(), _knowledge_url()
-        for label, url in (("tools", _tools_url()), ("knowledge", _knowledge_url())):
+        # Hosted, both are one server, which has one health page.
+        same = _knowledge_url() == _tools_url() + "/knowledge"
+        for label, url in (("tools", _tools_url()), ("knowledge", _tools_url() if same else _knowledge_url())):
             try:
                 status, body, _ = _request(f"{url}/healthz", timeout=5)
                 out[label] = json.loads(body) if status == 200 else {"status": f"HTTP {status}"}
             except (OSError, ValueError) as exc:
                 out[label] = {"status": f"not reachable: {exc}"}
             if not (isinstance(out[label], dict) and out[label].get("status") == "ok"):
-                fixes.append(f"Repoz {label} is not reachable at {url}: check REPOZ_TOOLS_URL / REPOZ_KNOWLEDGE_URL "
+                fixes.append(f"RepozAI {label} is not reachable at {url}: check REPOZ_TOOLS_URL / REPOZ_KNOWLEDGE_URL "
                              "and the network.")
         if not key_set and _public():
-            fixes.append(f"Add your Repoz key: get a free one at https://repoz.ai (Try for free), then run /plugin "
+            fixes.append(f"Add your RepozAI key: get a free one at https://repoz.ai (Try for free), then run /plugin "
                          f"configure {_plugin_ref()}. Never paste it into the chat.")
         elif not key_set:
             fixes.append(os.environ.get("REPOZ_KEY_PROBLEM") or
-                         f"The person adds their key once, in their own terminal: {setup_command()} (or sets REPOZ_API_KEY). "
-                         "Never paste a key into the chat.")
+                         nobody())
         else:
             try:
                 status, body, _ = _request(f"{_tools_url()}/hub/whoami", timeout=10)
                 who = json.loads(body)
                 if status == 200:
                     out["signed_in_as"] = {k: who.get(k) for k in ("customer", "user", "role")}
+                    if isinstance(who.get("account"), dict):      # a person's own account: the trial's last day, reports left
+                        out["signed_in_as"] = {k: who["account"].get(k) for k in (
+                            "email", "plan", "trial_ends", "trial_over", "reports_a_day", "reports_left_today")}
                     if not _public():                         # the team hub is extra: a migration works without it
                         out["team_hub"] = "ready" if who.get("ok") else "not set up (only team projects need it)"
                 else:
@@ -531,7 +565,7 @@ def repoz_status() -> dict[str, Any]:
     return out
 
 
-def repoz_data_check(item_id: str, source_queries: dict | None = None, profile: str = "dev",
+def repozai_data_check(item_id: str, source_queries: dict | None = None, profile: str = "dev",
                      send: bool = True) -> dict[str, Any]:
     return repoz_datacheck.data_check(item_id, source_queries or {}, profile, send)
 
@@ -559,7 +593,7 @@ def _register(project_id: str, artifact_id: str, key: str) -> dict[str, Any]:
         return {"ok": False, "summary": f"The hub refused ({status})."}
 
 
-def repoz_intake_folder(project_id: str, folder: str, limit: int = 25) -> dict[str, Any]:
+def repozai_intake_folder(project_id: str, folder: str, limit: int = 25) -> dict[str, Any]:
     """The agent's tool: between 1 and 200 files per call (an MCP call must not run for an hour)."""
     try:
         limit = max(1, min(200, int(limit)))
@@ -574,7 +608,7 @@ def intake_folder(project_id: str, folder: str, limit: int = 25) -> dict[str, An
     this machine (~/.repoz/intake/<project>.json): a call carries on where the last stopped, and a file is sent
     again only when its content changed."""
     if not PROJECT_ID.match(project_id or ""):
-        return {"ok": False, "summary": "project_id looks like p_ and 16 hex characters (repoz_project_list)."}
+        return {"ok": False, "summary": "project_id looks like p_ and 16 hex characters (repozai_project_list)."}
     root = _resolve(folder)
     if not root.is_dir():
         return {"ok": False, "summary": f"No folder at {root}."}
@@ -592,7 +626,7 @@ def intake_folder(project_id: str, folder: str, limit: int = 25) -> dict[str, An
             continue
         pending.append((f, key, digest))
     for f, key, digest in pending[:limit or None]:
-        up = repoz_upload(str(f))
+        up = repozai_upload(str(f))
         reg = _register(project_id, up["artifact_id"], key) if up.get("ok") else up
         ok = bool(up.get("ok")) and (reg.get("ok") or (reg.get("result") or {}).get("duplicate") is True
                                      or bool((reg.get("result") or {}).get("artifact")))
@@ -614,16 +648,16 @@ def intake_folder(project_id: str, folder: str, limit: int = 25) -> dict[str, An
     left = len(files) - registered
     summary = (f"{done} registered now, {failed} failed; {registered} of {len(files)} export(s) in {root.name} are "
                f"registered." + (f" {left} left: call again to carry on." if left else " All done: next, "
-                                 "repoz_plan_propose."))
+                                 "repozai_plan_propose."))
     return {"ok": failed == 0, "summary": summary, "registered_now": done, "failed_now": failed,
             "registered": registered, "total": len(files), "left": left, "problems": problems[:20]}
 
 
-def repoz_board(project_id: str, open_it: bool = True) -> dict[str, Any]:
+def repozai_board(project_id: str, open_it: bool = True) -> dict[str, Any]:
     """Fetch the project's progress board with the person's key and save it on this machine
     (~/.repoz/boards/<project>.html), then open it in the browser. The key never goes into the browser."""
     if not PROJECT_ID.match(project_id or ""):
-        return {"ok": False, "summary": "project_id looks like p_ and 16 hex characters (repoz_project_list)."}
+        return {"ok": False, "summary": "project_id looks like p_ and 16 hex characters (repozai_project_list)."}
     if _local():
         out = _engine("board", project_id)
         if not out.get("ok"):
@@ -653,22 +687,22 @@ def repoz_board(project_id: str, open_it: bool = True) -> dict[str, Any]:
 
 
 TOOLS = {
-    "repoz_upload": (repoz_upload, "Send a Tableau workbook (.twb, .twbx) or data source (.tds, .tdsx) from this machine "
-                     "to Repoz and get its artifact id for repoz_tableau_inspect; or an ETL file (Alteryx .yxmd/.yxzp, "
-                     "PowerCenter export .xml, or a .zip of them) for repoz_etl_migrate. Only the XML (and parameter "
+    "repozai_upload": (repozai_upload, "Send a Tableau workbook (.twb, .twbx) or data source (.tds, .tdsx) from this machine "
+                     "to RepozAI and get its artifact id for repozai_tableau_inspect; or an ETL file (Alteryx .yxmd/.yxzp, "
+                     "PowerCenter export .xml, or a .zip of them) for repozai_etl_migrate. Only the XML (and parameter "
                      "files) is sent: data extracts, data files and images stay here, and stored credentials are "
                      "removed. A path may be relative to the project folder.",
                      {"type": "object", "properties": {"path": {"type": "string", "description": "The file's path"}},
                       "required": ["path"]}),
-    "repoz_download": (repoz_download, "Download a finished artifact (the Power BI project zip from repoz_project_get, or a "
+    "repozai_download": (repozai_download, "Download a finished artifact (the Power BI project zip from repozai_project_get, or a "
                        "report) into the developer's folder; a zip is unzipped into a folder of its name. Never "
                        "overwrites unless overwrite is true.",
                        {"type": "object", "properties": {
                            "artifact_id": {"type": "string"},
                            "folder": {"type": "string", "description": "Where to put it (default: the project folder)"},
                            "overwrite": {"type": "boolean", "default": False}}, "required": ["artifact_id"]}),
-    "repoz_data_check": (repoz_data_check, "Gate G4, data validation, on this machine with the person's own access: "
-                         "runs the item's checks (from repoz_validation_plan) on the deployed dev model and your "
+    "repozai_data_check": (repozai_data_check, "Gate G4, data validation, on this machine with the person's own access: "
+                         "runs the item's checks (from repozai_validation_plan) on the deployed dev model and your "
                          "source queries on the source database, through the person's connection profile, and sends "
                          "the hub only the two values per check; the hub compares them. Write one read-only SQL query "
                          "per check that returns a single aggregate (COUNT, SUM …) with the workbook's filters; never "
@@ -682,8 +716,8 @@ TOOLS = {
                              "send": {"type": "boolean", "default": True,
                                       "description": "false: run and show the values, send nothing"}},
                           "required": ["item_id", "source_queries"]}),
-    "repoz_intake_folder": (repoz_intake_folder, "Bring a whole folder of Tableau exports into a hub project: each "
-                            ".twb/.twbx/.tds/.tdsx under it is sent (workbook XML only, as repoz_upload) and registered, "
+    "repozai_intake_folder": (repozai_intake_folder, "Bring a whole folder of Tableau exports into a hub project: each "
+                            ".twb/.twbx/.tds/.tdsx under it is sent (workbook XML only, as repozai_upload) and registered, "
                             "with its path in the folder as its key. Works `limit` files per call and remembers what is "
                             "done on this machine: call again until nothing is left. For thousands of files the person "
                             "can run it in a terminal instead: python repoz_bridge.py intake <project_id> <folder>.",
@@ -693,14 +727,14 @@ TOOLS = {
                                                                             "project folder, or absolute)"},
                                 "limit": {"type": "integer", "default": 25, "minimum": 1, "maximum": 200}},
                              "required": ["project_id", "folder"]}),
-    "repoz_board": (repoz_board, "The project's progress board: counts, waves, shared models, who holds what, what needs "
+    "repozai_board": (repozai_board, "The project's progress board: counts, waves, shared models, who holds what, what needs "
                     "a person, and every item with a filter. Saved as a page on this machine and opened in the "
                     "browser; ask again to refresh. Your key never goes into the browser.",
                     {"type": "object", "properties": {
                         "project_id": {"type": "string"},
                         "open_it": {"type": "boolean", "default": True, "description": "open it in the browser"}},
                      "required": ["project_id"]}),
-    "repoz_status": (repoz_status, "The set-up check: whether this machine reaches Repoz (or, with no hub, the local "
+    "repozai_status": (repozai_status, "The set-up check: whether this machine reaches RepozAI (or, with no hub, the local "
                      "engine), who the key signs in as and with which role, whether the guard hooks are installed and "
                      "which data-check profiles exist (names only), with what to fix. Run it first after installing.",
                      {"type": "object", "properties": {}}),
@@ -712,12 +746,12 @@ def _hints(title: str, read_only: bool = False, destructive: bool = False, outsi
 
 
 ANNOTATIONS = {
-    "repoz_upload": _hints("Send a source file to Repoz"),
-    "repoz_download": _hints("Save a result in the user's folder", destructive=True),      # overwrite=true replaces files
-    "repoz_data_check": _hints("Compare figures with real data"),
-    "repoz_intake_folder": _hints("Send a folder of Tableau files to a team project"),
-    "repoz_board": _hints("Open the team project's board"),
-    "repoz_status": _hints("Check the Repoz set-up", read_only=True),
+    "repozai_upload": _hints("Send a source file to RepozAI"),
+    "repozai_download": _hints("Save a result in the user's folder", destructive=True),      # overwrite=true replaces files
+    "repozai_data_check": _hints("Compare figures with real data"),
+    "repozai_intake_folder": _hints("Send a folder of Tableau files to a team project"),
+    "repozai_board": _hints("Open the team project's board"),
+    "repozai_status": _hints("Check the RepozAI set-up", read_only=True),
 }
 
 
@@ -729,8 +763,8 @@ def handle(msg: dict) -> dict | None:
     if method == "initialize":
         version = (msg.get("params") or {}).get("protocolVersion") or "2025-06-18"
         result = {"protocolVersion": version, "capabilities": {"tools": {"listChanged": False}},
-                  "serverInfo": {"name": "repoz-bridge", "version": VERSION},
-                  "instructions": "Moves Tableau files to Repoz and finished projects back, by artifact id."}
+                  "serverInfo": {"name": "repozai-bridge", "version": VERSION},
+                  "instructions": "Moves Tableau files to RepozAI and finished projects back, by artifact id."}
     elif method == "ping":
         result = {}
     elif method == "tools/list":

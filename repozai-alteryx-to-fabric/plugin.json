@@ -1,10 +1,10 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "repozai-alteryx-to-fabric",
-  "version": "0.11.1",
-  "description": "Migrate Alteryx Designer workflows (.yxmd, .yxzp) to Microsoft Fabric with Repoz: a PySpark notebook per workflow and a data pipeline that runs it. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
+  "version": "0.12.0",
+  "description": "Migrate Alteryx Designer workflows (.yxmd, .yxzp) to Microsoft Fabric with RepozAI: a PySpark notebook per workflow and a data pipeline that runs it. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
   "author": {
-    "name": "Repoz.AI",
+    "name": "RepozAI",
     "email": "contact@repoz.ai",
     "url": "https://repoz.ai"
   },
@@ -23,10 +23,10 @@
     "com.openai": {
       "hooks": "./com.openai/hooks/hooks.json",
       "interface": {
-        "displayName": "Repoz.AI: Alteryx to Fabric",
+        "displayName": "RepozAI: Alteryx to Fabric",
         "shortDescription": "Alteryx to Microsoft Fabric",
-        "longDescription": "Migrate Alteryx Designer workflows (.yxmd, .yxzp) to Microsoft Fabric with Repoz: a PySpark notebook per workflow and a data pipeline that runs it. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
-        "developerName": "Repoz.AI",
+        "longDescription": "Migrate Alteryx Designer workflows (.yxmd, .yxzp) to Microsoft Fabric with RepozAI: a PySpark notebook per workflow and a data pipeline that runs it. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
+        "developerName": "RepozAI",
         "category": "Productivity",
         "websiteURL": "https://repoz.ai",
         "brandColor": "#007EE6",

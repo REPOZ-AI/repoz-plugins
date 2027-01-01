@@ -1,5 +1,5 @@
 {
-  "description": "Repoz guard: what the coding agent may and may not do on the customer's machines while the Repoz plugin is loaded (credentials, laptop deploys, data leaving the machine, Repoz records). Rules in repoz_guard.py.",
+  "description": "RepozAI guard: what the coding agent may and may not do on the customer's machines while the RepozAI plugin is loaded (credentials, laptop deploys, data leaving the machine, RepozAI records). Rules in repoz_guard.py.",
   "hooks": {
     "SessionStart": [
       {"matcher": "startup|resume|clear|compact",

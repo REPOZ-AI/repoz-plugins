@@ -1,6 +1,6 @@
 ---
 name: migration-evidence
-description: How to report a Repoz migration's results to the user truthfully, from the tools' evidence and open items, at the plan and hand-over checkpoints and in the final summary. Use whenever you summarise what a Repoz migration built, checked, proved or left for a person.
+description: How to report a RepozAI migration's results to the user truthfully, from the tools' evidence and open items, at the plan and hand-over checkpoints and in the final summary. Use whenever you summarise what a RepozAI migration built, checked, proved or left for a person.
 ---
 # Reporting what was done, and how sure it is
 

@@ -1,12 +1,12 @@
 ---
 name: tableau-extract-review
-description: How to review Repoz's reading of a Tableau workbook against the workbook's own XML (data model, calculations, Power Query plan) with repoz_review_next, repoz_review_submit and repoz_review_apply. Use right after repoz_tableau_inspect, before the model is built, and whenever asked to check the parser's output.
+description: How to review RepozAI's reading of a Tableau workbook against the workbook's own XML (data model, calculations, Power Query plan) with repozai_review_next, repozai_review_submit and repozai_review_apply. Use right after repozai_tableau_inspect, before the model is built, and whenever asked to check the parser's output.
 ---
 # Reviewing the parser's reading of the workbook
 
-Repoz's parsers read the workbook deterministically, but a workbook can hold what a parser misreads: an unusual join, a
+RepozAI's parsers read the workbook deterministically, but a workbook can hold what a parser misreads: an unusual join, a
 caption, a custom SQL table, a calculation's type. Before anything is built, you compare the parser's output with the
-workbook's own XML, chunk by chunk, and report only what is wrong. Repoz applies a correction **only when the evidence
+workbook's own XML, chunk by chunk, and report only what is wrong. RepozAI applies a correction **only when the evidence
 you quote is found verbatim in the chunk**, so a review can never invent a change.
 
 Three kinds, in this order (each is optional only if the user says to skip reviews):
@@ -17,13 +17,13 @@ Three kinds, in this order (each is optional only if the user says to skip revie
 
 For each kind:
 
-1. `repoz_review_next(session_id, kind)` gives the next chunk: a checklist, the source XML (verbatim; any stored
+1. `repozai_review_next(session_id, kind)` gives the next chunk: a checklist, the source XML (verbatim; any stored
    credentials already removed) and the parser's output.
 2. Compare. Report only what is wrong; objects you do not mention are recorded as verified; an empty list is a normal
    result. Copy `evidence` verbatim from the chunk.
-3. `repoz_review_submit(session_id, chunk_id, summary, issues)` once per chunk. *NOT saved* lists structural problems
+3. `repozai_review_submit(session_id, chunk_id, summary, issues)` once per chunk. *NOT saved* lists structural problems
    only: fix exactly those and submit again.
-4. When every chunk of the kind is reviewed, `repoz_review_apply(session_id, kind)`. Tell the user what was corrected.
+4. When every chunk of the kind is reviewed, `repozai_review_apply(session_id, kind)`. Tell the user what was corrected.
 
 ## Power BI format table
 
@@ -45,12 +45,12 @@ format table in the pipeline rules"):
 | Mark with no native visual | The closest native visual (`tableEx` last) |
 | Published data source (`sqlproxy`) | Tables, columns and types in the model, with no connection: the workbook does not record one |
 
-The detailed rules for each kind follow (Repoz's own review playbooks).
+The detailed rules for each kind follow (RepozAI's own review playbooks).
 
 # Data model review: one chunk
 
 Compare the **Source XML** with the **Parser output** in the chunk. The chunk lists what to check
-under "Checklist for this chunk". Report only what is wrong, then call `repoz_review_submit` once.
+under "Checklist for this chunk". Report only what is wrong, then call `repozai_review_submit` once.
 
 
 ## Join keys: real column or calculated?
@@ -103,7 +103,7 @@ evidence). It is applied as a decision, listed in the validation report, and the
 Use the Power BI format table in the pipeline rules (groups → calculated column, user filters → RLS
 role, table calculations → closest measure, …).
 
-## repoz_review_submit
+## repozai_review_submit
 ```json
 {"chunk_id": "dm-004", "summary": "Orders: 14 columns checked, 1 wrong caption",
  "issues": [{"severity": "error", "kind": "wrong_caption", "object": "table:Sales/Orders/column:CUST_NM",
@@ -124,7 +124,7 @@ Objects you don't mention are verified; `[]` is a normal result. `SAVED` means d
 
 Check each calculation, parameter, group and set in the chunk against its **Source XML** and the
 **Field dictionary**, following "Checklist for this chunk". Report only what is wrong, then call
-`repoz_review_submit` once.
+`repozai_review_submit` once.
 
 ## What correct parser output looks like
 - `name` = the `<column caption>`; `formula_original` = the XML formula, unescaped.
@@ -169,7 +169,7 @@ evidence). It is applied as a decision, listed in the validation report, and the
 Use the Power BI format table in the pipeline rules (groups → calculated column, user filters → RLS
 role, table calculations → closest measure, …).
 
-## repoz_review_submit
+## repozai_review_submit
 ```json
 {"chunk_id": "calc-002", "summary": "8 calculations checked, 1 wrong object kind",
  "issues": [{"severity": "error", "kind": "wrong_calc_type", "object": "calc:Sales/Profit Ratio",
@@ -191,7 +191,7 @@ Objects you don't mention are verified; `[]` is a normal result. `SAVED` means d
 The plan was generated from the metadata extract, so it is never edited. Compare each plan block with
 the extract columns shown under it (or, for a context chunk, apply the person's requested changes).
 A wrong name, column, type or join is corrected **in the extract**; the plan is then regenerated.
-Call `repoz_review_submit` once.
+Call `repozai_review_submit` once.
 
 ## Check
 1. Expected model tables all have a block; no unexpected block (`missing_table`, `extra_table`, `wrong_table_name`).
@@ -227,7 +227,7 @@ evidence). It is applied as a decision, listed in the validation report, and the
 Use the Power BI format table in the pipeline rules (groups → calculated column, user filters → RLS
 role, table calculations → closest measure, …).
 
-## repoz_review_submit
+## repozai_review_submit
 ```json
 {"chunk_id": "tp-002", "summary": "Orders: 12 columns checked, 1 type corrected",
  "issues": [{"severity": "error", "kind": "wrong_type", "object": "plan-table:Orders_Sales/column:Order Date",

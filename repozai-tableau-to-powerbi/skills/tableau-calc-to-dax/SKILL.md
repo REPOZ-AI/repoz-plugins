@@ -1,10 +1,10 @@
 ---
 name: tableau-calc-to-dax
-description: How to translate a Tableau calculation into DAX that returns the same values, for repoz_dax_submit. Use when writing or fixing DAX for a calculation in a Repoz migration batch, or when repoz_dax_submit reports problems or different values from Tableau.
+description: How to translate a Tableau calculation into DAX that returns the same values, for repozai_dax_submit. Use when writing or fixing DAX for a calculation in a RepozAI migration batch, or when repozai_dax_submit reports problems or different values from Tableau.
 ---
-# Tableau calculation → DAX that Repoz can prove
+# Tableau calculation → DAX that RepozAI can prove
 
-Every DAX you submit is checked twice by `repoz_dax_submit`:
+Every DAX you submit is checked twice by `repozai_dax_submit`:
 
 1. **Static check**: every name resolves in the model, the syntax balances, the object is the right kind on the right
    table, the model still opens.
@@ -21,7 +21,7 @@ values.
 - Reference columns as `'Table'[Column]` (always table-qualified) and measures and parameters as `[Name]`. The batch
   already maps every Tableau field to its model reference: use those.
 - Submit. On `ok: false`, read why:
-  - *problems* (names, syntax): use the closest valid names it suggests, or `repoz_model_lookup`.
+  - *problems* (names, syntax): use the closest valid names it suggests, or `repozai_model_lookup`.
   - *different values*: the cells show where. A difference only on rows with missing values is almost always NULL
     vs BLANK (below). A difference everywhere on a sheet-like cell (`Shipment ID=…`) with a FIXED calculation is
     almost always the `ALLEXCEPT` pattern (below).
@@ -30,9 +30,9 @@ values.
 ## Ask the knowledge first
 
 Before writing DAX for a construct you are unsure of (an LOD, a parameter, a date function, a NULL-sensitive test),
-call `repoz_kg_lookup` with its name (`FIXED`, `DATEDIFF`, `COUNTD`, `parameter`). The answer gives the DAX pattern,
-its evidence, the pitfalls and how many proven examples exist; `repoz_kg_examples` shows them. When
-`repoz_dax_submit` reports different values, `repoz_kg_search` with the symptom ("blank date", "grand total") usually
+call `repozai_kg_lookup` with its name (`FIXED`, `DATEDIFF`, `COUNTD`, `parameter`). The answer gives the DAX pattern,
+its evidence, the pitfalls and how many proven examples exist; `repozai_kg_examples` shows them. When
+`repozai_dax_submit` reports different values, `repozai_kg_search` with the symptom ("blank date", "grand total") usually
 names the pitfall and its fix.
 
 ## Column or measure (decided before the batch)
@@ -64,7 +64,7 @@ with the reason the batch gives.
 
 ## Sets, groups and bins
 
-A set is never a measure: use `repoz_set_submit` (a members table plus an In Set / Out of Set column, so it works as a
+A set is never a measure: use `repozai_set_submit` (a members table plus an In Set / Out of Set column, so it works as a
 slicer and a filter). Groups and bins are built before you see the batch.
 
 ## Not everything becomes DAX

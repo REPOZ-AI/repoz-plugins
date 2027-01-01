@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Repoz guard: the plugin's hooks, which decide on the developer's machine what the coding agent may and may not do
-while the Repoz plugin is loaded. It protects the customer's environment where the hub cannot see: the laptop.
+"""RepozAI guard: the plugin's hooks, which decide on the developer's machine what the coding agent may and may not do
+while the RepozAI plugin is loaded. It protects the customer's environment where the hub cannot see: the laptop.
 
     python3 repoz_guard.py pre        PreToolUse: allow (say nothing), ask the person, or deny, with the reason
-    python3 repoz_guard.py post       PostToolUse: record each Repoz tool call in the local audit trail
+    python3 repoz_guard.py post       PostToolUse: record each RepozAI tool call in the local audit trail
     python3 repoz_guard.py session    SessionStart: tell the agent the rules before it starts
     … --host claude|codex|copilot|antigravity    whose event format to read and answer (default claude)
 
@@ -18,12 +18,12 @@ The rules (each refusal names its rule, so a person can see why):
      deploys       deploy_from_laptop in the policy file): Power BI / Fabric / Databricks / Snowflake /
                    Looker deploy commands, SQL that changes a database, infrastructure apply, pushes to main or forced
   R3 data stays    rows never leave the machine or enter the agent's context: no uploads to hosts other than the
-                   Repoz hub, no copying data to cloud storage, no `SELECT *` through database clients; any other
+                   RepozAI hub, no copying data to cloud storage, no `SELECT *` through database clients; any other
                    database query needs the person's OK; data-validation results sent to the hub are values only
   R4 records       the agent cannot edit the hub's local records (.repoz/), this plugin, Claude Code's settings or
                    the project's MCP servers (.mcp.json),
                    and cannot hide commands (decode-and-run, eval, piping downloads into a shell)
-  R5 sources only  only source exports (Tableau files) are sent to Repoz
+  R5 sources only  only source exports (Tableau files) are sent to RepozAI
 
 These hooks are defence in depth on the laptop. The hub enforces its own rules on the server whatever the agent does,
 and the customer's own controls (network egress, database permissions, endpoint security) remain the boundary: a
@@ -145,8 +145,8 @@ RULES = {
     "R1": "credentials never pass through the agent",
     "R2": "no deploying or changing a database from the laptop (rule 6, for now)",
     "R3": "data stays on this machine and out of the agent's context",
-    "R4": "the agent cannot change Repoz's records, this plugin, its settings, or hide what it runs",
-    "R5": "only source exports are sent to Repoz",
+    "R4": "the agent cannot change RepozAI's records, this plugin, its settings, or hide what it runs",
+    "R5": "only source exports are sent to RepozAI",
 }
 
 
@@ -198,7 +198,7 @@ def policy(event: dict) -> dict:
 
 
 def audit(event: dict, record: dict) -> None:
-    """One line per decision or Repoz tool call. Never the tool's input: it may hold data or names a customer
+    """One line per decision or RepozAI tool call. Never the tool's input: it may hold data or names a customer
     considers sensitive. Stored outside the project, where the agent's file tools are refused (R4)."""
     root = Path(os.environ.get("REPOZ_AUDIT_DIR") or
                 Path(os.environ.get("CLAUDE_PLUGIN_DATA") or Path.home() / ".repoz") / "audit")
@@ -233,7 +233,7 @@ def check_bash(cmd: str, pol: dict, cwd: Path) -> None:
         deny("R1", "this prints or uses a secret variable in a command the agent writes; only the plugin's helpers "
              "use credentials.")
     if PROTECTED.search(cmd) and WRITE_OP.search(cmd):
-        deny("R4", "Repoz's records (.repoz/), this plugin and the assistant's settings are changed only by their "
+        deny("R4", "RepozAI's records (.repoz/), this plugin and the assistant's settings are changed only by their "
              "own tools or by the person.")
     for rx in pol["extra_deny"]:
         if rx.search(cmd):
@@ -256,12 +256,12 @@ def check_bash(cmd: str, pol: dict, cwd: Path) -> None:
                     deny("R2", "pushing to main is how work reaches deployment; push a branch and open a pull request.")
     if COPY_OUT.search(cmd):
         deny("R3", "copying files to another machine or cloud storage from the laptop is not allowed; only the "
-             "plugin's helper sends source exports, and only to the Repoz hub.")
+             "plugin's helper sends source exports, and only to the RepozAI hub.")
     if NETWORK.search(cmd) and UPLOAD_FLAG.search(" " + cmd):
         hosts = {(urlparse(u).hostname or "").lower() for u in re.findall(r"https?://[^\s'\"<>|]+", cmd)}
         if not hosts or not hosts <= set(pol["allowed_hosts"]):
-            deny("R3", "sending a file's contents over the network is allowed only to the Repoz hub, through the "
-                 "plugin's repoz_upload.")
+            deny("R3", "sending a file's contents over the network is allowed only to the RepozAI hub, through the "
+                 "plugin's repozai_upload.")
     if DB_CLIENT.search(cmd):
         if SQL_WRITE.search(_sql_part(cmd)):
             (ask if pol["deploy_from_laptop"] else deny)(
@@ -269,7 +269,7 @@ def check_bash(cmd: str, pol: dict, cwd: Path) -> None:
                 "deploy and the customer's release process.")
         if SELECT_STAR.search(cmd):
             deny("R3", "row dumps never enter the agent's context: query counts and aggregates only (see "
-                 "repoz_validation_plan).")
+                 "repozai_validation_plan).")
         if pol["db_clients"] == "deny":
             deny("R3", "database clients are switched off by the customer's policy.")
         if pol["db_clients"] == "ask":
@@ -305,17 +305,17 @@ def check_path(path: str, writing: bool, event: dict) -> None:
         p = path.replace("\\", "/")
         plugin_root = (os.environ.get("CLAUDE_PLUGIN_ROOT") or _own_plugin()).replace("\\", "/")
         if PROTECTED.search(" " + p) or (plugin_root and p.startswith(plugin_root.rstrip("/") + "/")):
-            deny("R4", "Repoz's records (.repoz/), this plugin and the assistant's settings are changed only by their "
+            deny("R4", "RepozAI's records (.repoz/), this plugin and the assistant's settings are changed only by their "
                  "own tools or by the person.")
 
 
 def check_repoz_tool(tool: str, args: dict, pol: dict) -> None:
     short = repoz_tool(tool)
-    if short == "repoz_upload":
+    if short == "repozai_upload":
         path = str(args.get("path", ""))
         if not path.lower().endswith(SOURCE_EXPORTS):
-            deny("R5", f"only source exports ({', '.join(SOURCE_EXPORTS)}) are sent to Repoz; data files stay here.")
-    if short == "repoz_data_check":
+            deny("R5", f"only source exports ({', '.join(SOURCE_EXPORTS)}) are sent to RepozAI; data files stay here.")
+    if short == "repozai_data_check":
         queries = args.get("source_queries") or {}
         if not isinstance(queries, dict):
             deny("R3", "source_queries maps each check id to one SQL query.")
@@ -326,7 +326,7 @@ def check_repoz_tool(tool: str, args: dict, pol: dict) -> None:
             if not re.match(r"(?is)^\s*(--[^\n]*\n\s*)*(select|with)\b", str(q)) or SQL_WRITE.search(bare):
                 deny("R2", "data-check queries are read-only SELECT statements; nothing changes a database from the "
                      "laptop.")
-    if short == "repoz_validation_record":
+    if short == "repozai_validation_record":
         results = args.get("results")
         if not isinstance(results, list) or len(results) > 5000:
             deny("R3", "results is a list of at most 5000 checks.")
@@ -348,10 +348,10 @@ def check_third_party(short: str, args: dict, pol: dict) -> None:
         deny("R1", "embed and access tokens are credentials; they never pass through the agent.")
     if short in TABLEAU_DATA or short in POWERBI_DATA or short in FABRIC_DATA:
         deny("R3", "this returns business data (rows, values, images) into the agent's context. Migration needs "
-             "metadata only; data checks run through repoz_data_check, which sends values, not rows.")
+             "metadata only; data checks run through repozai_data_check, which sends values, not rows.")
     if short in TABLEAU_ASK:
         ask("R3", "a downloaded workbook can carry data extracts (.twbx). Approve only for a .twb, or export the file "
-            "yourself and send it with repoz_upload, which keeps extracts on this machine.")
+            "yourself and send it with repozai_upload, which keeps extracts on this machine.")
     if short in TABLEAU_WRITE:
         write("R2", "this changes or publishes something on Tableau from the laptop.")
     if short in POWERBI_GROUPS:
@@ -413,12 +413,12 @@ COMMAND_KEYS = ("command", "commandline", "cmd", "script")
 
 
 def repoz_tool(name: str) -> str:
-    """The Repoz tool a call names, however the assistant prefixes it (mcp__server__tool, server/tool, …), or ""."""
-    m = re.search(r"(?:^|__|[/._:-])(repoz_[a-z0-9_]+)$", name)
+    """The RepozAI tool a call names, however the assistant prefixes it (mcp__server__tool, server/tool, …), or ""."""
+    m = re.search(r"(?:^|__|[/._:-])(repozai_[a-z0-9_]+)$", name)
     if not m:
         return ""
-    # a server called "repoz" gives …repoz_repoz_upload: the tool is the last repoz_ part
-    return "repoz_" + m.group(1).rsplit("repoz_", 1)[-1]
+    # a server called "repozai" gives …repozai_repozai_upload: the tool is the last repozai_ part
+    return "repozai_" + m.group(1).rsplit("repozai_", 1)[-1]
 
 
 def third_party_tool(name: str) -> str:
@@ -490,17 +490,17 @@ def emit(event_name: str, decision: str | None = None, reason: str = "", context
     print(json.dumps(out))
 
 
-SESSION_CONTEXT = """Repoz guard is active (the Repoz plugin's hooks). On this machine:
+SESSION_CONTEXT = """RepozAI guard is active (the RepozAI plugin's hooks). On this machine:
 - R1 credentials never pass through you: do not read credential files or stores, print tokens or secret variables, or
   put a key, token or password in a command, file or tool input. The plugin's helpers read credentials themselves.
 - R2 no deploying or changing a database from this laptop (for now): no Power BI, Fabric, Databricks, Snowflake or
   Looker deploys, no SQL that changes data or schema, no infrastructure apply, no pushes to main or forced pushes.
   Work goes to a branch and a pull request; the hub deploys main.
-- R3 data stays here: no uploads except source exports through repoz_upload, no copying to other machines or cloud
+- R3 data stays here: no uploads except source exports through repozai_upload, no copying to other machines or cloud
   storage, no SELECT * through database clients; other queries need the person's OK and must return counts or
-  aggregates. repoz_validation_record carries values only.
+  aggregates. repozai_validation_record carries values only.
 - R4 do not edit .repoz/, the plugin or your own settings; write commands plainly (no eval or decode-and-run).
-- R5 only source exports are sent to Repoz.
+- R5 only source exports are sent to RepozAI.
 A refusal names its rule: tell the person what was refused and why; do not look for another way round it."""
 
 
@@ -538,11 +538,11 @@ def main() -> int:
         return 0                        # no decision: Claude Code's normal permission flow applies
     except Decision as d:
         audit(event, {"event": "pre", "decision": d.decision, "rule": d.rule, "reason": d.reason})
-        emit("PreToolUse", d.decision, f"Repoz guard {d.rule} ({RULES[d.rule]}): {d.reason}")
+        emit("PreToolUse", d.decision, f"RepozAI guard {d.rule} ({RULES[d.rule]}): {d.reason}")
         return 0
     except Exception as exc:            # the guard itself failed: refuse rather than let the call through unchecked
         audit(event, {"event": "pre", "decision": "deny", "rule": "guard-error", "reason": type(exc).__name__})
-        emit("PreToolUse", "deny", f"Repoz guard could not check this call ({type(exc).__name__}: {exc}); refused "
+        emit("PreToolUse", "deny", f"RepozAI guard could not check this call ({type(exc).__name__}: {exc}); refused "
              "to stay safe. Tell the person; the policy file or the guard needs fixing.")
         return 0
 

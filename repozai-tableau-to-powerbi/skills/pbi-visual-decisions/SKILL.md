@@ -1,10 +1,10 @@
 ---
 name: pbi-visual-decisions
-description: How to decide the Power BI visual for a Tableau worksheet that Repoz flags (low confidence, or a visual type that does not match Tableau's), with repoz_visual_set. Use when repoz_visuals_plan or repoz_visuals_build lists visuals to decide.
+description: How to decide the Power BI visual for a Tableau worksheet that RepozAI flags (low confidence, or a visual type that does not match Tableau's), with repozai_visual_set. Use when repozai_visuals_plan or repozai_visuals_build lists visuals to decide.
 ---
 # Deciding a flagged visual
 
-`repoz_visuals_plan` has already read every worksheet (shelves, marks, encodings with aggregations, filters, sorts),
+`repozai_visuals_plan` has already read every worksheet (shelves, marks, encodings with aggregations, filters, sorts),
 bound every field to the model and chosen a native Power BI visual. You decide only what it flags:
 
 - a **review unit** (low confidence): its instructions describe the sheet, why it needs a decision, the current
@@ -49,6 +49,6 @@ Choosing outside the faithful list is allowed only with a `note` saying why; the
 
 ## Call and check
 
-`repoz_visual_set(session_id, dashboard, sheet, visual_type, wells, text?, note?)` checks the type, the wells and every
+`repozai_visual_set(session_id, dashboard, sheet, visual_type, wells, text?, note?)` checks the type, the wells and every
 field against the model. A refusal lists the valid sheets, visual types or names: correct and call again. When nothing
-is left to decide, `repoz_visuals_build`.
+is left to decide, `repozai_visuals_build`.
