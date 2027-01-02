@@ -241,3 +241,4 @@ authoring skills; this one is for migrating from Tableau. Who owns what:
 - Use `accept_difference` to get past a difference you have not understood. It is for a Tableau formula that is
   itself wrong, where the user wants the intended meaning, and it is listed for a person.
 - Paste a workbook's contents, credentials or data into the conversation.
+- Open the files in `~/.repoz/`: they hold the user's sign-in.

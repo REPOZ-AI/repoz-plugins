@@ -1,20 +1,8 @@
 {
   "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "startup|resume|clear|compact",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python3 \"${PLUGIN_ROOT}/hooks/repoz_guard.py\" session --host codex",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
     "PreToolUse": [
       {
-        "matcher": "*",
+        "matcher": "mcp__.*repozai-informatica.*",
         "hooks": [
           {
             "type": "command",

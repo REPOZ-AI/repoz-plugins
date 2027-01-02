@@ -76,8 +76,9 @@ Still stuck? Write to contact@repoz.ai with the assistant's name and the exact m
 - **Checks on real data** run on your computer with your own database access. Only the compared values are sent, and only for team projects.
 - **Your sign-in** is saved in `~/.repoz/` on your computer and sent only to the RepozAI address it was made with. RepozAI gets your email address, never a password.
 - Your assistant's own AI provider sees what the assistant reads, under your agreement with them. RepozAI's server makes no AI calls.
+- **Kept for 15 days:** files nobody has changed for 15 days are deleted from the server. Download your project before then.
 
-Privacy: https://repoz.ai/privacy
+Privacy: https://repoz.ai/privacy · Terms: https://repoz.ai/terms
 
 ## What is inside
 
@@ -86,27 +87,25 @@ Privacy: https://repoz.ai/privacy
 | Agents | `repozai-analyzer` reads and assesses, `repozai-migrator` builds, `repozai-tester` tests again independently and changes nothing. The plan and the hand-over always wait for you |
 | Skills | How to run a migration, check the reading of the workbook, translate calculations to DAX, choose visuals and report the evidence |
 | Connector (`bridge/`) | A Python program on your computer. Holds your sign-in, sends files to RepozAI and saves the finished project |
-| Guard (`hooks/`) | A Python program your assistant runs at the start of a session and before each tool call. It can refuse a call or ask you first |
+| Guard (`hooks/`) | A Python program your assistant runs before and after each call to a RepozAI tool. It can refuse that call |
 
-## What the guard stops
+## What the guard does
 
-| Rule | Stops |
+The guard looks only at calls to RepozAI's own tools. It does not run for your other tools, commands, files or plugins, and it adds nothing
+to your sessions.
+
+| It refuses | Example |
 |---|---|
-| R1 | Reading or showing passwords, keys and tokens |
-| R2 | Deploying, or changing a database, from your computer |
-| R3 | Sending your data anywhere else |
-| R4 | Changing the plugin, its records or the assistant's settings, and hidden commands |
-| R5 | Sending RepozAI anything but source files |
+| Sending RepozAI anything but source files | A `.csv` or a data extract |
+| A password, key or token inside a call to RepozAI | A token pasted into a calculation |
+| Rows of data in a check | `SELECT *`, where one total is enough |
 
-It asks you before a database query. Decisions are logged on your computer, without their contents. An administrator can tighten the rules in
-`.repoz/policy.json`.
+RepozAI calls are logged on your computer, in the plugin's data folder or `~/.repoz/audit/`, without their contents. Antigravity
+uses one name for most MCP calls, so there the guard is also started for other MCP tools and lets them pass unread. In Antigravity, a
+RepozAI call goes ahead if the guard itself cannot run.
 
-| What differs | Claude Code | GitHub Copilot | Antigravity | Codex |
-|---|---|---|---|---|
-| Each agent limited to its own tools | yes | yes | by instruction | by instruction |
-| The guard can ask you | yes | yes | yes | no, it refuses instead |
-
-In Antigravity, a call goes ahead if the guard itself cannot run, so make sure `python3` works before you start.
+The analyzer, migrator and tester each use only their own tools. Claude Code and GitHub Copilot enforce that; in Antigravity and Codex it is an
+instruction.
 
 ## Good to know
 
@@ -114,3 +113,7 @@ In Antigravity, a call goes ahead if the guard itself cannot run, so make sure `
 - Table calculations (running totals, ranks) depend on the sheet's layout, so they are built as the closest measure and marked for a person.
 - Team features (shared projects, boards, reviews) appear only if RepozAI has set up a team hub for you.
 - After hand-over, Microsoft's Power BI skills can help with design and publishing (`microsoft/skills-for-fabric`).
+
+## Licence
+
+Free to use with the RepozAI service; not open source. See [LICENSE](LICENSE).

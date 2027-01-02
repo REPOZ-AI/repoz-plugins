@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "repozai-informatica-to-databricks",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "description": "Migrate Informatica PowerCenter repository exports (.xml) to Databricks with RepozAI: Spark SQL for every transformation, notebooks and a Databricks Asset Bundle. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
   "author": {
     "name": "RepozAI",
@@ -9,6 +9,7 @@
     "url": "https://repoz.ai"
   },
   "homepage": "https://repoz.ai",
+  "license": "LicenseRef-RepozAI-Proprietary",
   "keywords": [
     "informatica",
     "powercenter",
@@ -28,6 +29,9 @@
         "developerName": "RepozAI",
         "category": "Productivity",
         "websiteURL": "https://repoz.ai",
+        "supportURL": "https://repoz.ai/support",
+        "privacyPolicyURL": "https://repoz.ai/privacy",
+        "termsOfServiceURL": "https://repoz.ai/terms",
         "brandColor": "#007EE6",
         "logo": "./assets/logo.png",
         "composerIcon": "./assets/icon.png"

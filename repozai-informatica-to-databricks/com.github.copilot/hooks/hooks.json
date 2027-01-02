@@ -1,17 +1,10 @@
 {
   "version": 1,
   "hooks": {
-    "sessionStart": [
-      {
-        "type": "command",
-        "bash": "python3 \"${PLUGIN_ROOT:-${COPILOT_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-.}}}/hooks/repoz_guard.py\" session --host copilot",
-        "powershell": "$r = @($env:PLUGIN_ROOT, $env:COPILOT_PLUGIN_ROOT, $env:CLAUDE_PLUGIN_ROOT, '.') | Where-Object { $_ } | Select-Object -First 1; $input | py -3 \"$r/hooks/repoz_guard.py\" session --host copilot; exit $LASTEXITCODE",
-        "timeoutSec": 30
-      }
-    ],
     "preToolUse": [
       {
         "type": "command",
+        "matcher": ".*repozai_[a-z0-9_]+",
         "bash": "python3 \"${PLUGIN_ROOT:-${COPILOT_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-.}}}/hooks/repoz_guard.py\" pre --host copilot",
         "powershell": "$r = @($env:PLUGIN_ROOT, $env:COPILOT_PLUGIN_ROOT, $env:CLAUDE_PLUGIN_ROOT, '.') | Where-Object { $_ } | Select-Object -First 1; $input | py -3 \"$r/hooks/repoz_guard.py\" pre --host copilot; exit $LASTEXITCODE",
         "timeoutSec": 30
@@ -20,6 +13,7 @@
     "postToolUse": [
       {
         "type": "command",
+        "matcher": ".*repozai_[a-z0-9_]+",
         "bash": "python3 \"${PLUGIN_ROOT:-${COPILOT_PLUGIN_ROOT:-${CLAUDE_PLUGIN_ROOT:-.}}}/hooks/repoz_guard.py\" post --host copilot",
         "powershell": "$r = @($env:PLUGIN_ROOT, $env:COPILOT_PLUGIN_ROOT, $env:CLAUDE_PLUGIN_ROOT, '.') | Where-Object { $_ } | Select-Object -First 1; $input | py -3 \"$r/hooks/repoz_guard.py\" post --host copilot; exit $LASTEXITCODE",
         "timeoutSec": 30

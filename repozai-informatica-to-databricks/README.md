@@ -15,7 +15,6 @@ in the folder with your files and ask: *"Migrate wf_orders.xml to Databricks."*
 **Preview.** The conversion rules are tested, but this plugin has not yet been used on a live project from an assistant. Where RepozAI's server cannot run
 Spark, the result says `not_executed`: converted and checked, but not run. Test it in your own workspace before you use it.
 
-The same guard as RepozAI's other plugins checks what the assistant does: no credentials, no deploying from your computer, no data sent
-elsewhere.
+The same guard as in RepozAI's other plugins checks calls to RepozAI's own tools, and no others: only source files are sent, and no credentials.
 
-Help: contact@repoz.ai
+Help: contact@repoz.ai · Licence: free to use with the RepozAI service, not open source. See [LICENSE](LICENSE).

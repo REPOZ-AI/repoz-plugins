@@ -6,7 +6,7 @@ Migrate with RepozAI from inside your coding assistant: Claude Code, GitHub Copi
 plugin per migration; the main one is **Tableau to Power BI**. It reads the workbook, shows you a plan, builds the Power BI project, checks every calculation against the original Tableau formula and
 tests the result before you get it.
 
-**Preview, version 0.13.1.** Sign in with your email. There is no key to ask for.
+**Preview, version 0.13.2.** Sign in with your email. There is no key to ask for.
 
 ## Set up
 
@@ -46,7 +46,7 @@ Codex:
 codex plugin marketplace add REPOZ-AI/repozai-plugins
 ```
 
-In Codex, then install the plugin from its plugin list and trust its hooks with `/hooks`: the safety guard does nothing before that. For the three
+In Codex, then install the plugin from its plugin list and trust its hooks with `/hooks`: the guard does nothing before that. For the three
 agents, copy `repozai-tableau-to-powerbi/com.openai/agents/*.toml` to `~/.codex/agents/`.
 
 **3. Sign in.** Restart the assistant and ask it: *"Sign in to RepozAI."* It gives you a link and a code. Open the link, enter your email and the
@@ -81,4 +81,8 @@ Microsoft 365 Copilot cannot run these plugins.
 | [repozai-alteryx-to-fabric](repozai-alteryx-to-fabric/README.md) | Alteryx to Microsoft Fabric |
 | [repozai-informatica-to-databricks](repozai-informatica-to-databricks/README.md) | Informatica PowerCenter to Databricks |
 
-Help: contact@repoz.ai
+Help: https://repoz.ai/support or contact@repoz.ai
+
+## Licence
+
+Free to use with the RepozAI service; not open source. See [LICENSE](LICENSE).

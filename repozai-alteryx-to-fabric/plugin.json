@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "repozai-alteryx-to-fabric",
-  "version": "0.13.1",
+  "version": "0.13.2",
   "description": "Migrate Alteryx Designer workflows (.yxmd, .yxzp) to Microsoft Fabric with RepozAI: a PySpark notebook per workflow and a data pipeline that runs it. Where Spark is available, every conversion is run on test rows and compared; a report says what was run, what was not and what needs a person.",
   "author": {
     "name": "RepozAI",
@@ -9,6 +9,7 @@
     "url": "https://repoz.ai"
   },
   "homepage": "https://repoz.ai",
+  "license": "LicenseRef-RepozAI-Proprietary",
   "keywords": [
     "alteryx",
     "fabric",
@@ -29,6 +30,9 @@
         "developerName": "RepozAI",
         "category": "Productivity",
         "websiteURL": "https://repoz.ai",
+        "supportURL": "https://repoz.ai/support",
+        "privacyPolicyURL": "https://repoz.ai/privacy",
+        "termsOfServiceURL": "https://repoz.ai/terms",
         "brandColor": "#007EE6",
         "logo": "./assets/logo.png",
         "composerIcon": "./assets/icon.png"

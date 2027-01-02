@@ -1,16 +1,22 @@
 #!/usr/bin/env python3
-"""RepozAI guard: the plugin's hooks, which decide on the developer's machine what the coding agent may and may not do
-while the RepozAI plugin is loaded. It protects the customer's environment where the hub cannot see: the laptop.
+"""RepozAI guard: the plugin's hooks. They check the calls an assistant makes to RepozAI's OWN tools, on the person's
+machine, before anything is sent: only source exports, no credentials, no rows. Every other call (other tools, commands,
+files, other plugins) is none of the guard's business: the hooks do not ask for those, and it lets them through unread.
 
-    python3 repoz_guard.py pre        PreToolUse: allow (say nothing), ask the person, or deny, with the reason
+    python3 repoz_guard.py pre        PreToolUse: allow (say nothing), or deny with the reason
     python3 repoz_guard.py post       PostToolUse: record each RepozAI tool call in the local audit trail
-    python3 repoz_guard.py session    SessionStart: tell the agent the rules before it starts
     … --host claude|codex|copilot|antigravity    whose event format to read and answer (default claude)
+
+    … --full                          a company's own choice, never switched on by the plugin: the rules below on EVERY call
+                                      (commands, files, other servers). An administrator adds it to the assistant's managed
+                                      hooks. It may also ask the person.
+    python3 repoz_guard.py session --full    SessionStart: tell the agent those rules before it starts
 
 The rules are written once, on Claude Code's event shape; normalise() turns each assistant's event into it and emit()
 answers in the assistant's own format. Codex cannot ask the person from a hook, so "ask" is a refusal there.
 
-The rules (each refusal names its rule, so a person can see why):
+The rules (each refusal names its rule, so a person can see why). For RepozAI's own tools: credential values (R1), read-only
+data-check queries (R2), values and never rows (R3), source exports only (R5). The rest applies with --full:
 
   R1 secrets       credentials never pass through the agent: no reading credential files or stores, no printing
                    secret variables or tokens, no credential values in any tool input or file written
@@ -38,7 +44,7 @@ Third-party MCP servers (Tableau MCP, Power BI authoring MCP, Fabric IQ MCP, Git
 that return business data are refused (R3); tools that change or publish something are refused (R2), or asked about
 with third_party_writes "ask"; tokens are refused (R1). Other MCP servers: Claude Code's own permissions apply.
 
-Standard library only. Fails closed: if the guard itself breaks, the tool call is refused.
+Standard library only. Fails closed: if the guard breaks on a RepozAI call, that call is refused.
 """
 
 from __future__ import annotations
@@ -401,6 +407,7 @@ def decide_pre(event: dict) -> None:
 # ------------------------------------------------------------------------------------------------ entry points
 HOSTS = ("claude", "codex", "copilot", "antigravity")
 HOST = "claude"
+FULL = False
 SHELL = {"bash", "powershell", "run_command", "shell", "exec_command", "local_shell"}
 READ = {"view", "read_file", "view_file", "read"}
 WRITE = {"create", "edit", "write_file", "edit_file", "write", "multi_edit"}
@@ -490,7 +497,7 @@ def emit(event_name: str, decision: str | None = None, reason: str = "", context
     print(json.dumps(out))
 
 
-SESSION_CONTEXT = """RepozAI guard is active (the RepozAI plugin's hooks). On this machine:
+SESSION_CONTEXT = """RepozAI guard is active with its full rules (switched on by this company). On this machine:
 - R1 credentials never pass through you: do not read credential files or stores, print tokens or secret variables, or
   put a key, token or password in a command, file or tool input. The plugin's helpers read credentials themselves.
 - R2 no deploying or changing a database from this laptop (for now): no Power BI, Fabric, Databricks, Snowflake or
@@ -504,28 +511,42 @@ SESSION_CONTEXT = """RepozAI guard is active (the RepozAI plugin's hooks). On th
 A refusal names its rule: tell the person what was refused and why; do not look for another way round it."""
 
 
+def concerns_us(event: dict, raw: str) -> bool:
+    """Without --full, only calls to RepozAI's own tools. An event that cannot be read counts if it mentions one of them."""
+    tool = str(event.get("tool_name") or "")
+    return FULL or bool(repoz_tool(tool) if tool else "repozai_" in raw)
+
+
 def main() -> int:
-    global HOST
+    global HOST, FULL
     argv = sys.argv[1:]
+    FULL = "--full" in argv
+    argv = [a for a in argv if a != "--full"]
     if "--host" in argv:
         i = argv.index("--host")
         HOST = argv[i + 1] if argv[i + 1:i + 2] and argv[i + 1] in HOSTS else "claude"
         del argv[i:i + 2]
     mode = argv[0] if argv else "pre"
     event: dict = {}
-    problem = ""
+    problem = raw = ""
     try:
-        event = normalise(json.loads(sys.stdin.read() or "{}"))
+        raw = sys.stdin.read()
+        event = normalise(json.loads(raw or "{}"))
     except Exception as exc:
         problem = type(exc).__name__
     if mode == "pre" and not problem and not event.get("tool_name"):
         problem = "no tool named"
     if mode == "session":
-        emit("SessionStart", context=SESSION_CONTEXT)
+        if FULL:
+            emit("SessionStart", context=SESSION_CONTEXT)
         return 0
     if mode == "post":
         if repoz_tool(str(event.get("tool_name", ""))):
             audit(event, {"event": "call", "decision": "done"})
+        return 0
+    if not concerns_us(event, raw):
+        if HOST == "antigravity":
+            print("{}")
         return 0
     try:
         if problem:

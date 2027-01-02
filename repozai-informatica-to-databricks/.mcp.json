@@ -11,7 +11,6 @@
       "env": {
         "REPOZ_TOOLS_URL": "${REPOZ_TOOLS_URL:-}",
         "REPOZ_KNOWLEDGE_URL": "${REPOZ_KNOWLEDGE_URL:-}",
-        "REPOZ_API_KEY": "${REPOZ_API_KEY:-}",
         "CLAUDE_PROJECT_DIR": "${CLAUDE_PROJECT_DIR}"
       }
     }
